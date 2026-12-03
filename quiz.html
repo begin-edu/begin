@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en" data-theme="dark"><head><title>Field quiz | Begin</title><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="https://cdn.tailwindcss.com"></script><script>tailwind.config={darkMode:["selector","[data-theme=\"dark\"]"]}</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="shared.js"></script></head><body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#030712] dark:text-slate-50"><div id="nav"></div>
+<main class="max-w-xl mx-auto px-4 py-10"><h1 class="text-3xl font-extrabold">Which field suits you?</h1><div id="box" class="mt-6"></div></main>
+<script>
+const Q=[["Which project sounds best?",[["Build an app or robot","tech"],["Run a lab experiment","science"],["Design a poster or film","art"],["Launch a small business","business"],["Debate a new law","law"]]],
+["Your friends ask you for help with...",[["Computers and gadgets","tech"],["Homework in biology or chemistry","science"],["Drawing, music or writing","art"],["Planning and money","business"],["Arguments and fairness","law"]]],
+["Pick a weekend activity",[["Coding challenge","tech"],["Science museum","science"],["Art workshop","art"],["Startup meetup","business"],["Mock trial","law"]]],
+["You enjoy most...",[["Solving logic problems","tech"],["Asking how nature works","science"],["Creating something original","art"],["Leading a team","business"],["Persuading people","law"]]],
+["A dream headline about you",[["Teen builds app used by thousands","tech"],["Student finds new cure lead","science"],["Young artist wins national prize","art"],["Teen founder raises funding","business"],["Student drafts law reform","law"]]]];
+const L={tech:'Technology & Engineering',science:'Science & Medicine',art:'Arts & Design',business:'Business & Entrepreneurship',law:'Law & Politics'};
+let i=0,s={};
+function show(){const b=$('box');if(i>=Q.length){const k=Object.entries(s).sort((a,b)=>b[1]-a[1])[0][0];b.innerHTML=`<p class="text-sm text-slate-500">Your best match</p><h2 class="text-2xl font-bold mt-1">${L[k]}</h2><a href="opportunities.html?c=${k}" class="inline-block mt-5 bg-purple-600 hover:bg-purple-500 text-white font-semibold py-3 px-6 rounded-xl transition">See opportunities</a><button onclick="i=0;s={};show()" class="block mt-4 text-sm text-purple-600 dark:text-purple-400">Retake the quiz</button>`;return}
+ b.innerHTML=`<p class="text-sm text-slate-500">Question ${i+1} of ${Q.length}</p><h2 class="text-xl font-bold my-3">${Q[i][0]}</h2>`+Q[i][1].map(([t,k])=>`<button data-k="${k}" class="opt w-full text-left mb-2 p-4 rounded-xl border border-purple-200 dark:border-purple-900/50 bg-white dark:bg-slate-900 hover:border-purple-500">${t}</button>`).join('');
+ document.querySelectorAll('.opt').forEach(x=>x.onclick=()=>{s[x.dataset.k]=(s[x.dataset.k]||0)+1;i++;show()})}
+show();initShared()
+</script></body></html>
