@@ -1,0 +1,157 @@
+const SB = supabase.createClient(
+  'https://vhgdiwrnvjfxplhcdulw.supabase.co',
+  'sb_publishable_0GpN4dmQn-b8CHxg_DovTg_rzzUoEaw'
+);
+const $ = i => document.getElementById(i);
+const esc = s => s ? String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c])) : '';
+const safeUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : '#' } catch { return '#' } };
+const norm = s => String(s || '').trim().toLowerCase();
+const SUN = '\u2600\uFE0F', MOON = '\u{1F319}', FIRE = '\u{1F525}';
+
+document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';
+
+function toggleTheme() {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem('theme', t);
+  if ($('themeBtn')) $('themeBtn').textContent = t === 'dark' ? SUN : MOON;
+}
+
+let isSignUp = false, fails = 0, lockUntil = 0;
+
+function authModal(show) {
+  const m = $('authModal');
+  if (!m) return;
+  m.classList.toggle('hidden', !show);
+  m.style.display = show ? 'flex' : 'none';
+}
+
+function switchAuth() {
+  isSignUp = !isSignUp;
+  $('authTitle').textContent = isSignUp ? 'Create account' : 'Sign in';
+  $('authBtn').textContent = isSignUp ? 'Create account' : 'Sign in';
+  $('authSwitch').textContent = isSignUp ? 'Have an account? Sign in' : 'No account? Sign up';
+}
+
+async function signOut() {
+  try { await SB.auth.signOut(); } catch (_) {}
+  location.reload();
+}
+
+function cookieChoice(v) {
+  localStorage.setItem('cookieChoice', v);
+  $('cookieBar')?.remove();
+}
+
+async function initShared() {
+  let user = null;
+  let role = 'student';
+  let streak = null;
+
+  try {
+    const { data: { session } } = await SB.auth.getSession();
+    user = session?.user || null;
+
+    if (user) {
+      const { data } = await SB.from('user_roles').select('role').eq('user_id', user.id);
+      const r = (data || []).map(x => x.role);
+      role = r.includes('admin') ? 'admin' : r.includes('editor') ? 'editor' : 'student';
+
+      const s = await SB.rpc('touch_streak');
+      if (!s.error && s.data) streak = s.data;
+    }
+  } catch (err) {
+    console.warn('Shared init warning:', err);
+  }
+
+  const staff = role !== 'student';
+  const links = [
+    ['index.html', 'Home'],
+    ['opportunities.html', 'Opportunities'],
+    ['advisor.html', 'Advisor'],
+    ['quiz.html', 'Quiz'],
+    ['submit.html', 'Share']
+  ];
+  if (staff) links.push(['admin.html', 'Dashboard']);
+
+  const here = location.pathname.split('/').pop() || 'index.html';
+  const fire = streak
+    ? `<span title="Day streak (best: ${esc(streak.best)})" class="px-3 py-1.5 rounded-lg border border-orange-300 text-sm font-semibold">${FIRE} ${esc(streak.streak)}</span>`
+    : '';
+
+  if ($('nav')) {
+    $('nav').innerHTML = `
+      <header class="sticky top-0 z-40 border-b border-purple-200 dark:border-purple-900/30 bg-white/90 dark:bg-slate-950/90 backdrop-blur">
+        <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
+          <a href="index.html" class="text-2xl font-black text-purple-600 dark:text-purple-400">Begin</a>
+          <div class="flex items-center gap-2">
+            ${fire}
+            <button id="themeBtn" onclick="toggleTheme()" class="px-3 py-1.5 rounded-lg border border-purple-200 dark:border-purple-900/50">${document.documentElement.dataset.theme === 'dark' ? SUN : MOON}</button>
+            ${user
+              ? `<button onclick="signOut()" class="px-3 py-1.5 rounded-lg text-sm border border-purple-300 dark:border-purple-800">Sign out</button>`
+              : `<button onclick="authModal(true)" class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-purple-600 text-white">Sign in</button>`
+            }
+          </div>
+        </div>
+        <nav class="max-w-6xl mx-auto px-4 pb-2 flex gap-2 overflow-x-auto text-sm">
+          ${links.map(([h, l]) => `<a href="${h}" class="whitespace-nowrap px-3 py-1 rounded-full ${h === here ? 'bg-purple-600 text-white' : 'text-slate-600 dark:text-purple-200'}">${l}</a>`).join('')}
+        </nav>
+      </header>
+      <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" style="display:none">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 relative">
+          <button onclick="authModal(false)" class="absolute top-3 right-4 text-2xl">&times;</button>
+          <h3 id="authTitle" class="text-xl font-bold mb-4">Sign in</h3>
+          <form id="authForm" class="space-y-3">
+            <input id="authEmail" type="email" required maxlength="254" autocomplete="email" placeholder="Email" class="w-full bg-slate-50 dark:bg-slate-950 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm">
+            <input id="authPass" type="password" minlength="8" maxlength="72" required autocomplete="current-password" placeholder="Password (8+ characters)" class="w-full bg-slate-50 dark:bg-slate-950 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm">
+            <button id="authBtn" class="w-full bg-purple-600 text-white font-semibold py-3 rounded-xl">Sign in</button>
+          </form>
+          <p id="authMsg" class="text-sm text-red-500 mt-3"></p>
+          <button id="authSwitch" onclick="switchAuth()" class="text-sm text-purple-600 dark:text-purple-400 mt-3">No account? Sign up</button>
+        </div>
+      </div>
+      <footer class="max-w-6xl mx-auto px-4 py-8 text-xs text-slate-500 dark:text-slate-400">
+        <a href="privacy.html" class="underline">Privacy &amp; cookies</a> &middot; Begin
+      </footer>`;
+  }
+
+  $('authForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const m = $('authMsg');
+    m.className = 'text-sm text-red-500 mt-3';
+    m.textContent = '';
+    if (Date.now() < lockUntil) {
+      m.textContent = 'Too many attempts. Please wait a minute and try again.';
+      return;
+    }
+    const email = $('authEmail').value.trim();
+    const password = $('authPass').value;
+    const r = isSignUp ? await SB.auth.signUp({ email, password }) : await SB.auth.signInWithPassword({ email, password });
+    if (r.error) {
+      if (++fails >= 5) { lockUntil = Date.now() + 60000; fails = 0; }
+      m.textContent = r.error.message;
+      return;
+    }
+    if (isSignUp && !r.data.session) {
+      m.className = 'text-sm text-green-600 mt-3';
+      m.textContent = 'Account created. Check your email to confirm it, then sign in.';
+      return;
+    }
+    location.reload();
+  });
+
+  if (!localStorage.getItem('cookieChoice')) {
+    const b = document.createElement('div');
+    b.id = 'cookieBar';
+    b.className = 'fixed bottom-3 left-3 right-3 max-w-2xl mx-auto z-50 p-4 rounded-2xl bg-slate-900 text-white text-sm shadow-xl border border-purple-500/40';
+    b.innerHTML = `
+      <p>We use only essential storage (login and your theme choice). No ads, no tracking. <a href="privacy.html" class="underline">Read the policy</a>.</p>
+      <div class="mt-3 flex gap-2">
+        <button onclick="cookieChoice('accepted')" class="px-4 py-2 rounded-lg bg-purple-600 font-semibold">Accept</button>
+        <button onclick="cookieChoice('declined')" class="px-4 py-2 rounded-lg border border-slate-500">Decline</button>
+      </div>`;
+    document.body.appendChild(b);
+  }
+
+  return { user, role };
+}
