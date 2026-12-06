@@ -208,9 +208,9 @@ async function initShared() {
 }
 
 (function () {
-  let introPlayed = false;
-  if (introPlayed) return;
-  introPlayed = true;
+  if (window.name === 'begin_intro_done') return;
+  window.name = 'begin_intro_done';
+
   const st = document.createElement('style');
   st.textContent = '@keyframes bPop{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}@keyframes bSub{0%,45%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:translateY(0)}}';
   const d = document.createElement('div');
