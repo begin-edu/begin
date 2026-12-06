@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reset Password</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 400px;
+      margin: 60px auto;
+      padding: 20px;
+    }
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      box-sizing: border-box;
+    }
+    #message {
+      margin-top: 12px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Set New Password</h2>
+  <form id="reset-form">
+    <input type="password" id="new-password" placeholder="Enter new password" minlength="6" required />
+    <button type="submit">Update Password</button>
+  </form>
+  <p id="message"></p>
+
+  <script>
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const form = document.getElementById("reset-form");
+    const messageEl = document.getElementById("message");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const password = document.getElementById("new-password").value;
+
+      const { error } = await supabaseClient.auth.updateUser({ password });
+
+      if (error) {
+        messageEl.style.color = "red";
+        messageEl.textContent = error.message;
+      } else {
+        messageEl.style.color = "green";
+        messageEl.textContent = "Password updated successfully! You can now log in.";
+      }
+    });
+  </script>
+</body>
+</html>
