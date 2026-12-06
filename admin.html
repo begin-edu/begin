@@ -15,7 +15,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
       <div>
         <h1 class="text-3xl font-extrabold">Dashboard</h1>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Manage platform metrics, students, submissions, and opportunities</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Manage platform metrics, students, submissions, fields, and opportunities</p>
       </div>
       <span id="roleBadge" class="hidden text-xs font-semibold px-3 py-1.5 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-800"></span>
     </div>
@@ -34,6 +34,17 @@
       <section id="t-subs" class="hidden"></section>
 
       <section id="t-opps" class="hidden">
+        <div class="p-5 rounded-2xl border border-purple-200 dark:border-purple-900/40 bg-white dark:bg-slate-900/60 mb-6">
+          <h2 class="text-lg font-bold mb-1">Manage Fields</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Add or remove fields used across opportunities and filters</p>
+          <form id="fieldForm" class="flex flex-wrap gap-2">
+            <input id="newFieldInput" required maxlength="60" placeholder="New field name (e.g. Medicine, Engineering, Law...)" class="flex-1 min-w-[200px] bg-slate-50 dark:bg-slate-950 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-2.5 text-sm">
+            <button class="bg-purple-600 hover:bg-purple-500 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition">+ Add field</button>
+          </form>
+          <p id="fieldMsg" class="mt-2 text-xs"></p>
+          <div id="fieldsChips" class="flex flex-wrap gap-2 mt-4"></div>
+        </div>
+
         <div class="p-5 rounded-2xl border border-purple-200 dark:border-purple-900/40 bg-white dark:bg-slate-900/60 mb-8">
           <h2 class="text-lg font-bold mb-4">Publish new opportunity</h2>
           <form id="f" class="grid sm:grid-cols-2 gap-3">
@@ -60,8 +71,8 @@
   </main>
 
   <script>
-    let ROLE, PROFILES = [], SUBS = [], OPPS = [], ENG = {}, FROM = null;
-    const TABS = [['overview', 'Overview'], ['students', 'Students'], ['subs', 'Submissions'], ['opps', 'Opportunities']];
+    let ROLE, PROFILES = [], SUBS = [], OPPS = [], FIELDS = [], ENG = {}, FROM = null;
+    const TABS = [['overview', 'Overview'], ['students', 'Students'], ['subs', 'Submissions'], ['opps', 'Opportunities & Fields']];
     const BOX = 'p-4 rounded-2xl border border-purple-200 dark:border-purple-900/40 bg-white dark:bg-slate-900/60';
     const BTN = 'act text-xs font-medium px-3 py-1.5 rounded-lg border border-purple-300 dark:border-purple-800 hover:bg-purple-50 dark:hover:bg-purple-950/50 transition';
 
@@ -81,6 +92,41 @@
     const skey = () => Object.keys(PROFILES[0] || {}).find(k => /streak/i.test(k));
     const nkey = () => Object.keys(PROFILES[0] || {}).find(k => /name|email/i.test(k));
     const fmt = (k, v) => v == null ? '-' : (/_at$|date/i.test(k) && !isNaN(Date.parse(v))) ? new Date(v).toLocaleDateString() : typeof v === 'object' ? JSON.stringify(v) : String(v);
+
+    async function loadFields() {
+      const { data, error } = await SB.from('fields').select('*').order('name');
+      if (error) {
+        $('fieldMsg').className = 'mt-2 text-xs text-red-500';
+        $('fieldMsg').textContent = error.message;
+        return;
+      }
+      FIELDS = data || [];
+      $('cat').innerHTML = '<option value="">Field</option>' + FIELDS.map(x => `<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('');
+      $('fieldsChips').innerHTML = FIELDS.length
+        ? FIELDS.map(x => `
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-200 border border-purple-300 dark:border-purple-800">
+              ${esc(x.name)}
+              ${ROLE === 'admin' ? `<button type="button" data-a="delfield" data-name="${esc(x.name)}" class="act text-red-500 hover:text-red-400 font-bold">&times;</button>` : ''}
+            </span>`).join('')
+        : '<span class="text-xs text-slate-500">No fields added yet.</span>';
+    }
+
+    $('fieldForm').onsubmit = async e => {
+      e.preventDefault();
+      const name = $('newFieldInput').value.trim();
+      if (!name) return;
+      const msg = $('fieldMsg');
+      const { error } = await SB.from('fields').insert([{ name }]);
+      if (error) {
+        msg.className = 'mt-2 text-xs text-red-500';
+        msg.textContent = error.message;
+        return;
+      }
+      msg.className = 'mt-2 text-xs text-emerald-500 font-medium';
+      msg.textContent = `Field "${name}" added.`;
+      $('newFieldInput').value = '';
+      await loadFields();
+    };
 
     function renderStudentsTable() {
       const box = $('studentsBox');
@@ -244,10 +290,23 @@
         if (error) alert(error.message);
         else { await loadOpps(); await overview(); }
       }
+      if (a === 'delfield') {
+        const fname = b.dataset.name;
+        if (!confirm(`Delete field "${fname}"?`)) return;
+        const { error } = await SB.from('fields').delete().eq('name', fname);
+        if (error) alert(error.message);
+        else await loadFields();
+      }
     });
 
     $('f').onsubmit = async e => {
       e.preventDefault();
+      const url = safeUrl($('link').value.trim());
+      if (url === '#') {
+        $('m').className = 'mt-3 text-sm text-red-500';
+        $('m').textContent = 'Please enter a valid http:// or https:// application link.';
+        return;
+      }
       const { error } = await SB.from('opportunities').insert([{
         title: $('title').value.trim(),
         organizer: $('org').value.trim(),
@@ -255,7 +314,7 @@
         location: $('loc').value.trim() || null,
         funding_type: $('fund').value.trim() || null,
         deadline: $('dl').value || null,
-        link: $('link').value.trim(),
+        link: url,
         description: $('desc').value.trim(),
         is_active: true
       }]);
@@ -284,9 +343,7 @@
       $('roleBadge').classList.remove('hidden');
       $('app').classList.remove('hidden');
       $('tabs').innerHTML = TABS.map(([k, l]) => `<button class="tb" data-k="${k}" onclick="tab('${k}')">${l}</button>`).join('');
-      const f = await SB.from('fields').select('name').order('name');
-      $('cat').innerHTML = '<option value="">Field</option>' + (f.data || []).map(x => `<option>${esc(x.name)}</option>`).join('');
-      await Promise.all([loadStudents(), loadSubs(), loadOpps()]);
+      await Promise.all([loadFields(), loadStudents(), loadSubs(), loadOpps()]);
       await overview();
       tab('overview');
     })();
