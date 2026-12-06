@@ -1,8 +1,31 @@
 <!DOCTYPE html><html lang="en" data-theme="dark"><head><title>Share an opportunity | Begin</title><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="https://cdn.tailwindcss.com"></script><script>tailwind.config={darkMode:["selector","[data-theme=\"dark\"]"]}</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="shared.js"></script></head><body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#030712] dark:text-slate-50"><div id="nav"></div>
 <main class="max-w-xl mx-auto px-4 py-10"><h1 class="text-3xl font-extrabold">Share an opportunity</h1><p class="mt-2 text-sm text-slate-600 dark:text-slate-400">We review every submission before it goes live.</p>
-<form id="f" class="space-y-3 mt-6"><input id="n" required placeholder="Your name or email" class="w-full bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-500"><input id="t" required placeholder="Opportunity title" class="w-full bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-500"><input id="u" type="url" required placeholder="Opportunity link (https://...)" class="w-full bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-500"><input id="c" required placeholder="Your social media or contact" class="w-full bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-500"><button class="w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold py-3 px-6 rounded-xl transition">Send for review</button></form><p id="m" class="mt-4 text-sm"></p></main>
+<form id="f" class="space-y-3 mt-6">
+  <input id="n" required maxlength="120" placeholder="Your name or email" class="w-full bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-500">
+  <input id="t" required maxlength="180" placeholder="Opportunity title" class="w-full bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-500">
+  <input id="u" type="url" required maxlength="500" placeholder="Opportunity link (https://...)" class="w-full bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-500">
+  <input id="c" required maxlength="160" placeholder="Your social media or contact" class="w-full bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-500">
+  <button class="w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold py-3 px-6 rounded-xl transition">Send for review</button>
+</form><p id="m" class="mt-4 text-sm"></p></main>
 <script>
-$('f').onsubmit=async e=>{e.preventDefault();const {error}=await SB.from('submissions').insert([{submitter_name:$('n').value.trim(),opportunity_title:$('t').value.trim(),opportunity_url:$('u').value.trim(),social_contact:$('c').value.trim()}]);
- $('m').className='mt-4 text-sm '+(error?'text-red-500':'text-green-600');$('m').textContent=error?error.message:'Thanks! Your opportunity is waiting for review.';if(!error)$('f').reset()};
-initShared()
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  const url = safeUrl($('u').value.trim());
+  const msg = $('m');
+  if (url === '#') {
+    msg.className = 'mt-4 text-sm text-red-500';
+    msg.textContent = 'Please enter a valid http:// or https:// link.';
+    return;
+  }
+  const { error } = await SB.from('submissions').insert([{
+    submitter_name: $('n').value.trim(),
+    opportunity_title: $('t').value.trim(),
+    opportunity_url: url,
+    social_contact: $('c').value.trim()
+  }]);
+  msg.className = 'mt-4 text-sm ' + (error ? 'text-red-500' : 'text-green-600');
+  msg.textContent = error ? error.message : 'Thanks! Your opportunity is waiting for review.';
+  if (!error) $('f').reset();
+};
+initShared();
 </script></body></html>
