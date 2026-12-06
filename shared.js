@@ -8,32 +8,64 @@ const safeUrl = u => { try { const x = new URL(u); return /^https?:$/.test(x.pro
 const norm = s => String(s || '').trim().toLowerCase();
 const SUN = '\u2600\uFE0F', MOON = '\u{1F319}', FIRE = '\u{1F525}';
 
-document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';
+let currentTheme = 'dark';
+document.documentElement.dataset.theme = currentTheme;
 
 function toggleTheme() {
-  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = t;
-  localStorage.setItem('theme', t);
-  if ($('themeBtn')) $('themeBtn').textContent = t === 'dark' ? SUN : MOON;
+  currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = currentTheme;
+  if ($('themeBtn')) $('themeBtn').textContent = currentTheme === 'dark' ? SUN : MOON;
 }
 
-let isSignUp = false, fails = 0, lockUntil = 0;
+let authMode = 'signin', fails = 0, lockUntil = 0;
 
-function authModal(show) {
+function authModal(show, mode = 'signin') {
   const m = $('authModal');
   if (!m) return;
+  if (show) setAuthMode(mode);
   m.classList.toggle('hidden', !show);
   m.style.display = show ? 'flex' : 'none';
 }
 
+function setAuthMode(mode) {
+  authMode = mode;
+  const isUp = mode === 'signup';
+  const isForgot = mode === 'forgot';
+  const passWrap = $('authPassWrap');
+  const passInput = $('authPass');
+  const forgotBtn = $('forgotBtn');
+  const msg = $('authMsg');
+  if (msg) msg.textContent = '';
+
+  $('signupFields').style.display = isUp ? 'block' : 'none';
+  ['authName', 'authSchool', 'authCountry'].forEach(id => {
+    if ($(id)) $(id).required = isUp;
+  });
+
+  if (passWrap) passWrap.style.display = isForgot ? 'none' : 'block';
+  if (passInput) {
+    passInput.required = !isForgot;
+    passInput.autocomplete = isUp ? 'new-password' : 'current-password';
+  }
+  if (forgotBtn) forgotBtn.style.display = mode === 'signin' ? 'inline-block' : 'none';
+
+  if (isForgot) {
+    $('authTitle').textContent = 'Reset password';
+    $('authBtn').textContent = 'Send reset link';
+    $('authSwitch').textContent = 'Back to Sign in';
+  } else if (isUp) {
+    $('authTitle').textContent = 'Create account';
+    $('authBtn').textContent = 'Create account';
+    $('authSwitch').textContent = 'Have an account? Sign in';
+  } else {
+    $('authTitle').textContent = 'Sign in';
+    $('authBtn').textContent = 'Sign in';
+    $('authSwitch').textContent = 'No account? Sign up';
+  }
+}
+
 function switchAuth() {
-  isSignUp = !isSignUp;
-  $('authTitle').textContent = isSignUp ? 'Create account' : 'Sign in';
-  $('authBtn').textContent = isSignUp ? 'Create account' : 'Sign in';
-  $('authSwitch').textContent = isSignUp ? 'Have an account? Sign in' : 'No account? Sign up';
-  $('signupFields').style.display = isSignUp ? 'block' : 'none';
-  ['authName', 'authSchool', 'authCountry'].forEach(id => { $(id).required = isSignUp; });
-  $('authPass').autocomplete = isSignUp ? 'new-password' : 'current-password';
+  setAuthMode(authMode === 'signin' ? 'signup' : 'signin');
 }
 
 async function signOut() {
@@ -84,10 +116,10 @@ async function initShared() {
           <a href="index.html" class="text-2xl font-black text-purple-600 dark:text-purple-400">Begin</a>
           <div class="flex items-center gap-2">
             ${fire}
-            <button id="themeBtn" onclick="toggleTheme()" class="px-3 py-1.5 rounded-lg border border-purple-200 dark:border-purple-900/50">${document.documentElement.dataset.theme === 'dark' ? SUN : MOON}</button>
+            <button id="themeBtn" onclick="toggleTheme()" class="px-3 py-1.5 rounded-lg border border-purple-200 dark:border-purple-900/50">${currentTheme === 'dark' ? SUN : MOON}</button>
             ${user
               ? `<button onclick="signOut()" class="px-3 py-1.5 rounded-lg text-sm border border-purple-300 dark:border-purple-800">Sign out</button>`
-              : `<button onclick="authModal(true)" class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-purple-600 text-white">Sign in</button>`
+              : `<button onclick="authModal(true, 'signin')" class="px-4 py-1.5 rounded-lg text-sm font-semibold bg-purple-600 text-white">Sign in</button>`
             }
           </div>
         </div>
@@ -96,7 +128,7 @@ async function initShared() {
         </nav>
       </header>
       <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" style="display:none">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 relative">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 relative border border-purple-200 dark:border-purple-900/50">
           <button onclick="authModal(false)" class="absolute top-3 right-4 text-2xl">&times;</button>
           <h3 id="authTitle" class="text-xl font-bold mb-4">Sign in</h3>
           <form id="authForm" class="space-y-3">
@@ -106,11 +138,16 @@ async function initShared() {
               <input id="authCountry" type="text" maxlength="80" autocomplete="country-name" placeholder="Country" class="w-full bg-slate-50 dark:bg-slate-950 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm">
             </div>
             <input id="authEmail" type="email" required maxlength="254" autocomplete="email" placeholder="Email" class="w-full bg-slate-50 dark:bg-slate-950 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm">
-            <input id="authPass" type="password" minlength="8" maxlength="72" required autocomplete="current-password" placeholder="Password (8+ characters)" class="w-full bg-slate-50 dark:bg-slate-950 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm">
-            <button id="authBtn" class="w-full bg-purple-600 text-white font-semibold py-3 rounded-xl">Sign in</button>
+            <div id="authPassWrap">
+              <input id="authPass" type="password" minlength="8" maxlength="72" required autocomplete="current-password" placeholder="Password (8+ characters)" class="w-full bg-slate-50 dark:bg-slate-950 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm">
+              <div class="text-right mt-1.5">
+                <button type="button" id="forgotBtn" onclick="setAuthMode('forgot')" class="text-xs text-purple-600 dark:text-purple-400 hover:underline">Forgot password?</button>
+              </div>
+            </div>
+            <button id="authBtn" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold py-3 rounded-xl transition">Sign in</button>
           </form>
           <p id="authMsg" class="text-sm text-red-500 mt-3"></p>
-          <button id="authSwitch" onclick="switchAuth()" class="text-sm text-purple-600 dark:text-purple-400 mt-3">No account? Sign up</button>
+          <button id="authSwitch" onclick="switchAuth()" class="text-sm text-purple-600 dark:text-purple-400 mt-3 hover:underline">No account? Sign up</button>
         </div>
       </div>`;
   }
@@ -120,24 +157,50 @@ async function initShared() {
     const m = $('authMsg');
     m.className = 'text-sm text-red-500 mt-3';
     m.textContent = '';
+
     if (Date.now() < lockUntil) {
       m.textContent = 'Too many attempts. Please wait a minute and try again.';
       return;
     }
+
     const email = $('authEmail').value.trim();
-    const password = $('authPass').value;
-    const meta = isSignUp ? { full_name: $('authName').value.trim(), school_name: $('authSchool').value.trim(), country: $('authCountry').value.trim() } : null;
-    const r = isSignUp ? await SB.auth.signUp({ email, password, options: { data: meta } }) : await SB.auth.signInWithPassword({ email, password });
+    const password = $('authPass')?.value || '';
+
+    if (authMode === 'forgot') {
+      const redirectTo = new URL('reset.html', location.href).href;
+      const { error } = await SB.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) {
+        m.textContent = error.message;
+        return;
+      }
+      m.className = 'text-sm text-emerald-600 dark:text-emerald-400 mt-3';
+      m.textContent = 'Password reset link sent! Check your email inbox.';
+      return;
+    }
+
+    const isSignUp = authMode === 'signup';
+    const meta = isSignUp ? {
+      full_name: $('authName').value.trim(),
+      school_name: $('authSchool').value.trim(),
+      country: $('authCountry').value.trim()
+    } : null;
+
+    const r = isSignUp
+      ? await SB.auth.signUp({ email, password, options: { data: meta } })
+      : await SB.auth.signInWithPassword({ email, password });
+
     if (r.error) {
       if (++fails >= 5) { lockUntil = Date.now() + 60000; fails = 0; }
       m.textContent = r.error.message;
       return;
     }
+
     if (isSignUp && !r.data.session) {
       m.className = 'text-sm text-green-600 mt-3';
       m.textContent = 'Account created. Check your email to confirm it, then sign in.';
       return;
     }
+
     location.reload();
   });
 
@@ -145,8 +208,9 @@ async function initShared() {
 }
 
 (function () {
-  if (sessionStorage.getItem('introShown')) return;
-  sessionStorage.setItem('introShown', '1');
+  let introPlayed = false;
+  if (introPlayed) return;
+  introPlayed = true;
   const st = document.createElement('style');
   st.textContent = '@keyframes bPop{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}@keyframes bSub{0%,45%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:translateY(0)}}';
   const d = document.createElement('div');
