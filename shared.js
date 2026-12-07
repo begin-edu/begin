@@ -34,8 +34,8 @@ function toggleTheme() {
 
 function playIntroPopup() {
   try {
-    if (localStorage.getItem(INTRO_KEY) === '1') return;
-    localStorage.setItem(INTRO_KEY, '1');
+    if (sessionStorage.getItem(INTRO_KEY) === '1') return;
+    sessionStorage.setItem(INTRO_KEY, '1');
   } catch {}
 
   if (document.getElementById('beginIntroOverlay')) return;
@@ -54,6 +54,9 @@ function playIntroPopup() {
     setTimeout(() => d.remove(), 500);
   }, 1800);
 }
+
+// Show the intro immediately, before the page content appears
+playIntroPopup();
 
 let authMode = 'signin', fails = 0, lockUntil = 0;
 
