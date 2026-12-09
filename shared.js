@@ -58,6 +58,59 @@ function playIntroPopup() {
 // Show the intro immediately, before the page content appears
 playIntroPopup();
 
+
+// ---- Footer (appears on every page) ----
+// Put your real profile links between the quotes. Empty = icon hidden.
+const SOCIAL = { facebook: '', instagram: 'https://www.instagram.com/begin._edu', tiktok: 'https://www.tiktok.com/@beginsuccesss' };
+const SOCIAL_ICONS = {
+  facebook: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>',
+  instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
+  tiktok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c0 2.2 1.8 4 4 4"/></svg>'
+};
+
+function renderFooter(staff) {
+  if ($('beginFooter')) return;
+  const socials = Object.entries(SOCIAL).filter(([, u]) => u).map(([k, u]) =>
+    `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener noreferrer" aria-label="${k}" class="w-12 h-12 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:border-purple-500 transition"><span class="block w-5 h-5">${SOCIAL_ICONS[k]}</span></a>`
+  ).join('');
+  const link = (h, l) => `<a href="${h}" class="block py-1.5 text-xs tracking-[.2em] uppercase hover:text-purple-600 dark:hover:text-purple-400">${l}</a>`;
+
+  const f = document.createElement('footer');
+  f.id = 'beginFooter';
+  f.className = 'mt-16 border-t border-purple-200 dark:border-purple-900/30 bg-white dark:bg-slate-950 text-center px-6 py-12';
+  f.innerHTML = `
+    <div class="max-w-md mx-auto">
+      <h3 class="text-sm tracking-[.3em] uppercase">Join Begin</h3>
+      <form id="joinForm" class="mt-6">
+        <input id="joinEmail" type="email" required maxlength="254" autocomplete="email" placeholder="Email" class="w-full bg-transparent border-0 border-b border-slate-400 dark:border-slate-600 px-1 py-3 text-sm focus:outline-none focus:border-purple-500">
+        <button class="mt-4 text-xs tracking-[.25em] uppercase font-semibold text-purple-600 dark:text-purple-400">Subscribe</button>
+      </form>
+      <p id="joinMsg" class="mt-3 text-xs"></p>
+      ${socials ? `<div class="mt-8 flex justify-center gap-4">${socials}</div>` : ''}
+      <h3 class="mt-12 text-sm tracking-[.3em] uppercase">Explore</h3>
+      <div class="mt-4">${link('opportunities.html', 'Opportunities')}${link('advisor.html', 'AI Advisor')}${link('quiz.html', 'Field Quiz')}</div>
+      <h3 class="mt-10 text-sm tracking-[.3em] uppercase">Begin</h3>
+      <div class="mt-4">${link('index.html', 'Home')}${link('submit.html', 'Share an opportunity')}${staff ? link('admin.html', 'Dashboard') : ''}</div>
+      <p class="mt-10 text-[11px] text-slate-500 dark:text-slate-400">&copy; ${new Date().getFullYear()} Begin &middot; Your first step</p>
+    </div>`;
+  document.body.appendChild(f);
+
+  $('joinForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = $('joinMsg');
+    const email = $('joinEmail').value.trim();
+    const { error } = await SB.from('subscribers').insert([{ email }]);
+    if (error && error.code !== '23505') {
+      msg.className = 'mt-3 text-xs text-red-500';
+      msg.textContent = 'Could not subscribe right now. Please try again.';
+      return;
+    }
+    msg.className = 'mt-3 text-xs text-emerald-600 dark:text-emerald-400';
+    msg.textContent = 'Thanks for joining Begin!';
+    $('joinForm').reset();
+  });
+}
+
 let authMode = 'signin', fails = 0, lockUntil = 0;
 
 function authModal(show, mode = 'signin') {
@@ -247,6 +300,8 @@ async function initShared() {
 
     location.reload();
   });
+
+  renderFooter(staff);
 
   return { user, role };
 }
