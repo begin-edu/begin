@@ -88,7 +88,7 @@ function renderFooter(staff) {
       <p id="joinMsg" class="mt-3 text-xs"></p>
       ${socials ? `<div class="mt-8 flex justify-center gap-4">${socials}</div>` : ''}
       <h3 class="mt-12 text-sm tracking-[.3em] uppercase">Explore</h3>
-      <div class="mt-4">${link('opportunities.html', 'Opportunities')}${link('advisor.html', 'AI Advisor')}${link('quiz.html', 'Field Quiz')}</div>
+      <div class="mt-4">${link('opportunities.html', 'Opportunities')}${link('advisor.html', 'AI Advisor')}${link('plan.html', 'Planner')}${link('quiz.html', 'Field Quiz')}</div>
       <h3 class="mt-10 text-sm tracking-[.3em] uppercase">Begin</h3>
       <div class="mt-4">${link('index.html', 'Home')}${link('submit.html', 'Share an opportunity')}${staff ? link('admin.html', 'Dashboard') : ''}</div>
       <p class="mt-10 text-[11px] text-slate-500 dark:text-slate-400">&copy; ${new Date().getFullYear()} Begin &middot; Your first step</p>
@@ -196,6 +196,7 @@ async function initShared() {
     ['index.html', 'Home'],
     ['opportunities.html', 'Opportunities'],
     ['advisor.html', 'Advisor'],
+    ['plan.html', 'Planner'],
     ['quiz.html', 'Quiz'],
     ['submit.html', 'Share']
   ];
