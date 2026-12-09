@@ -258,46 +258,49 @@ Quiz & Opportunities Context:
       const baseUrl = (SB?.supabaseUrl || SUPABASE_PROJECT_URL).replace(/\/+$/, '');
       const anonKey = getSupabaseKey();
 
-      let accessToken = anonKey;
-      try {
-        const { data: { session } } = await SB.auth.getSession();
-        if (session?.access_token) {
-          accessToken = session.access_token;
-        }
-      } catch (_) {}
-
       const headers = {
         'Content-Type': 'application/json'
       };
       if (anonKey) {
         headers['apikey'] = anonKey;
-      }
-      if (accessToken) {
-        headers['Authorization'] = `Bearer ${accessToken}`;
+        headers['Authorization'] = `Bearer ${anonKey}`;
       }
 
-      const res = await fetch(`${baseUrl}/functions/v1/${fnName}`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payload)
-      });
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 25000) : null;
 
-      const rawText = await res.text();
-      let parsed = null;
       try {
-        parsed = rawText ? JSON.parse(rawText) : null;
-      } catch (_) {}
+        const res = await fetch(`${baseUrl}/functions/v1/${fnName}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+          signal: controller?.signal
+        });
 
-      if (!res.ok) {
-        const errMsg =
-          parsed?.error ||
-          parsed?.message ||
-          rawText?.slice(0, 240) ||
-          `HTTP ${res.status}`;
-        throw new Error(errMsg);
+        const rawText = await res.text();
+        let parsed = null;
+        try {
+          parsed = rawText ? JSON.parse(rawText) : null;
+        } catch (_) {}
+
+        if (!res.ok) {
+          const errMsg =
+            parsed?.error ||
+            parsed?.message ||
+            rawText?.slice(0, 240) ||
+            `HTTP ${res.status}`;
+          throw new Error(errMsg);
+        }
+
+        return parsed;
+      } catch (err) {
+        if (err?.name === 'AbortError') {
+          throw new Error('Request timed out on Safari');
+        }
+        throw err;
+      } finally {
+        if (timer) clearTimeout(timer);
       }
-
-      return parsed;
     }
 
     async function invokeAdvisorWithRetry(payload) {
