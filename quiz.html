@@ -15,98 +15,139 @@
     <div id="box"></div>
   </main>
   <script>
+    const QUIZ_STORAGE_KEY = 'begin_latest_quiz_result_v1';
+
     // Each field has a label, keywords (used to match your real field names in Begin) and a short profile.
     const DIMS = {
-      tech:  { label: 'Technology & Computer Science', kw: ['technology', 'computer', 'software', 'cyber'], blurb: 'You like building, automating and solving problems with logic.', explore: ['Hackathons and coding olympiads', 'AI and cybersecurity programs', 'App and open-source projects'] },
-      eng:   { label: 'Engineering & Robotics', kw: ['engineering', 'robotics', 'mechanical'], blurb: 'You enjoy designing things that work in the real world.', explore: ['Robotics leagues and maker competitions', 'Engineering summer schools', 'Design-and-build challenges'] },
-      bio:   { label: 'Biomedical Sciences & Medicine', kw: ['biomedical', 'medicine', 'medical', 'health'], blurb: 'You are drawn to how the body works and how to improve health.', explore: ['Research internships and medical summer programs', 'Biology and brain-science competitions', 'Health volunteering'] },
-      sci:   { label: 'Natural & Environmental Sciences', kw: ['natural', 'environment', 'physics', 'chemistry', 'earth'], blurb: 'You like asking how nature works and testing ideas with evidence.', explore: ['Science olympiads and research camps', 'Climate and sustainability programs', 'Lab-based summer schools'] },
+      tech:  { label: 'Technology & Computer Science', kw: ['technology', 'computer', 'software', 'cyber', 'tech'], blurb: 'You like building, automating and solving problems with logic.', explore: ['Hackathons and coding olympiads', 'AI and cybersecurity programs', 'App and open-source projects'] },
+      eng:   { label: 'Engineering & Robotics', kw: ['engineering', 'robotics', 'mechanical', 'engineer'], blurb: 'You enjoy designing things that work in the real world.', explore: ['Robotics leagues and maker competitions', 'Engineering summer schools', 'Design-and-build challenges'] },
+      bio:   { label: 'Biomedical Sciences & Medicine', kw: ['biomedical', 'medicine', 'medical', 'health', 'biology'], blurb: 'You are drawn to how the body works and how to improve health.', explore: ['Research internships and medical summer programs', 'Biology and brain-science competitions', 'Health volunteering'] },
+      sci:   { label: 'Natural & Environmental Sciences', kw: ['natural', 'environment', 'physics', 'chemistry', 'earth', 'science'], blurb: 'You like asking how nature works and testing ideas with evidence.', explore: ['Science olympiads and research camps', 'Climate and sustainability programs', 'Lab-based summer schools'] },
       math:  { label: 'Mathematics & Data Science', kw: ['mathematics', 'math', 'data', 'statistics'], blurb: 'You see patterns, models and proofs where others see numbers.', explore: ['Math olympiads and modeling contests', 'Data science bootcamps', 'Statistics and analytics projects'] },
       biz:   { label: 'Business & Entrepreneurship', kw: ['business', 'entrepreneur', 'startup', 'management'], blurb: 'You think in strategy, people and building something from scratch.', explore: ['Pitch and business-case competitions', 'Youth venture programs', 'Leadership and team projects'] },
-      econ:  { label: 'Economics & Finance', kw: ['economics', 'finance', 'financial'], blurb: 'You like understanding how money, markets and decisions shape the world.', explore: ['Economics olympiads and essay contests', 'Investment and trading simulations', 'Policy and markets research'] },
-      law:   { label: 'Law & Politics', kw: ['law', 'politics', 'political', 'government', 'diplomacy'], blurb: 'You are strong at arguing, analyzing rules and weighing every side.', explore: ['Model UN and debate tournaments', 'Mock trial programs', 'Civic leadership and policy forums'] },
-      art:   { label: 'Arts & Design', kw: ['arts', 'design'], blurb: 'You express ideas visually and care how things look and feel.', explore: ['Design awards and portfolio programs', 'Art and creative summer schools', 'Branding and visual projects'] },
-      arch:  { label: 'Architecture & Urban Planning', kw: ['architecture', 'urban'], blurb: 'You imagine spaces and cities and how people live in them.', explore: ['Architecture summer programs', 'Urban design challenges', 'Model-making and drafting workshops'] },
+      econ:  { label: 'Economics & Finance', kw: ['economics', 'finance', 'financial', 'economy'], blurb: 'You like understanding how money, markets and decisions shape the world.', explore: ['Economics olympiads and essay contests', 'Investment and trading simulations', 'Policy and markets research'] },
+      law:   { label: 'Law & Politics', kw: ['law', 'politics', 'political', 'government', 'diplomacy', 'legal'], blurb: 'You are strong at arguing, analyzing rules and weighing every side.', explore: ['Model UN and debate tournaments', 'Mock trial programs', 'Civic leadership and policy forums'] },
+      art:   { label: 'Arts & Design', kw: ['arts', 'design', 'art', 'creative'], blurb: 'You express ideas visually and care how things look and feel.', explore: ['Design awards and portfolio programs', 'Art and creative summer schools', 'Branding and visual projects'] },
+      arch:  { label: 'Architecture & Urban Planning', kw: ['architecture', 'urban', 'planning'], blurb: 'You imagine spaces and cities and how people live in them.', explore: ['Architecture summer programs', 'Urban design challenges', 'Model-making and drafting workshops'] },
       media: { label: 'Media, Writing & Communication', kw: ['media', 'journalism', 'writing', 'communication', 'film'], blurb: 'You tell stories and move people with words, sound and video.', explore: ['Film festivals and writing contests', 'Journalism and podcast programs', 'Student media and publishing'] },
-      soc:   { label: 'Social Sciences & Education', kw: ['social', 'education', 'psychology', 'humanities', 'community'], blurb: 'You care about people, society and how communities improve.', explore: ['Community and volunteering programs', 'Psychology and sociology research projects', 'Youth leadership and education initiatives'] }
+      soc:   { label: 'Social Sciences & Education', kw: ['social', 'education', 'psychology', 'humanities', 'community'], blurb: 'You care about people, society and how communities improve.', explore: ['Community and volunteering programs', 'Psychology and sociology research projects', 'Youth leadership and education initiatives'] },
+
+      ai:    { label: 'Artificial Intelligence & Machine Learning', kw: ['artificial intelligence', 'machine learning', 'ai', 'ml', 'data'], blurb: 'You are fascinated by how models learn from data and solve complex tasks.', explore: ['AI research camps and Kaggle-style challenges', 'Python and machine learning projects', 'Ethics of AI discussions and competitions'] },
+      cyber: { label: 'Cybersecurity & Information Assurance', kw: ['cybersecurity', 'security', 'cyber', 'network'], blurb: 'You like protecting systems, finding vulnerabilities and keeping digital spaces safe.', explore: ['CTF competitions and security labs', 'Networking and Linux fundamentals', 'Digital safety awareness initiatives'] },
+      soft:  { label: 'Software & Game Development', kw: ['software', 'game', 'coding', 'programming', 'app', 'web'], blurb: 'You love turning ideas into interactive apps, websites or games.', explore: ['Game jams and app-building sprints', 'Full-stack or mobile side projects', 'Developer communities and hackathons'] },
+      elec:  { label: 'Electrical & Electronics Engineering', kw: ['electrical', 'electronics', 'circuit', 'hardware'], blurb: 'You like circuits, sensors, power systems and how hardware comes alive.', explore: ['Arduino/ESP32 hardware builds', 'Electronics and robotics clubs', 'Physics and circuit competitions'] },
+      aero:  { label: 'Mechanical & Aerospace Engineering', kw: ['mechanical', 'aerospace', 'aviation', 'space'], blurb: 'You enjoy mechanics, motion, flight, spacecraft and physical machines.', explore: ['Rocketry, drone or glider challenges', 'CAD modeling and mechanical prototypes', 'Aerospace and engineering summer schools'] },
+      civil: { label: 'Civil & Structural Engineering', kw: ['civil', 'structural', 'infrastructure', 'construction'], blurb: 'You care about bridges, buildings, transport and lasting infrastructure.', explore: ['Bridge-building and structural challenges', 'Urban infrastructure projects', 'Engineering design competitions'] },
+      chemE: { label: 'Chemical & Materials Engineering', kw: ['chemical', 'materials', 'polymer', 'material'], blurb: 'You want to invent better materials and scale reactions safely in the real world.', explore: ['Materials science challenges', 'Chemistry and lab research programs', 'Sustainability and clean-tech projects'] },
+      energy:{ label: 'Renewable Energy & Sustainability Engineering', kw: ['renewable', 'energy', 'sustainability', 'solar', 'climate'], blurb: 'You want to power the future cleanly with solar, wind and smart energy systems.', explore: ['Clean energy and sustainability contests', 'Solar/energy prototype builds', 'Climate innovation programs'] },
+      biotech:{ label: 'Biotechnology & Genetics', kw: ['biotechnology', 'biotech', 'genetics', 'genomics', 'bio'], blurb: 'You are curious about DNA, cells and using biology to solve real problems.', explore: ['Bioinformatics and biology competitions', 'Lab and genetics summer programs', 'Scientific research papers and fairs'] },
+      neuro: { label: 'Neuroscience & Cognitive Science', kw: ['neuroscience', 'neuro', 'cognitive', 'brain', 'psychology'], blurb: 'You want to understand how the brain thinks, feels, remembers and learns.', explore: ['Brain bee and neuroscience competitions', 'Cognitive science and psychology reading', 'Research summer programs'] },
+      pharm: { label: 'Pharmacy & Pharmacology', kw: ['pharmacy', 'pharmacology', 'drug', 'medicine', 'health'], blurb: 'You are interested in how medicines work in the body and how treatments are developed.', explore: ['Chemistry and biology research', 'Healthcare volunteering', 'Medical and pharmaceutical summer courses'] },
+      pubhlth:{ label: 'Public Health & Epidemiology', kw: ['public health', 'epidemiology', 'health', 'community'], blurb: 'You look at health trends across communities and how to prevent disease at scale.', explore: ['Public health and community wellness initiatives', 'Data and health policy research', 'Global health youth forums'] },
+      dent:  { label: 'Dentistry & Oral Health', kw: ['dentistry', 'dental', 'oral', 'health'], blurb: 'You combine science, precision hand skills and care to improve oral health.', explore: ['Biology and anatomy foundations', 'Clinic/health shadowing or volunteering', 'Science fairs and health clubs'] },
+      nursing:{ label: 'Nursing & Clinical Care', kw: ['nursing', 'clinical', 'care', 'health'], blurb: 'You want hands-on patient care, empathy and calm action in clinical settings.', explore: ['Hospital/community volunteering', 'First aid and health awareness training', 'Medical and health sciences programs'] },
+      vet:   { label: 'Veterinary Science & Animal Health', kw: ['veterinary', 'vet', 'animal', 'wildlife', 'biology'], blurb: 'You care deeply about animal health, welfare, wildlife and biology.', explore: ['Animal shelter or wildlife volunteering', 'Biology and zoology studies', 'Veterinary and animal science summer programs'] },
+      phys:  { label: 'Physics & Astronomy', kw: ['physics', 'astronomy', 'astrophysics', 'space'], blurb: 'You love laws of nature, motion, waves, quantum ideas and the cosmos.', explore: ['Physics olympiads and astronomy clubs', 'Astrophysics and science summer schools', 'Simulation and lab experiments'] },
+      chem:  { label: 'Chemistry & Biochemistry', kw: ['chemistry', 'biochemistry', 'chemical', 'lab'], blurb: 'You enjoy reactions, molecules, lab experiments and chemical mysteries.', explore: ['Chemistry olympiads and lab projects', 'Biochemistry and science fairs', 'Research summer programs'] },
+      earth: { label: 'Earth, Marine & Climate Sciences', kw: ['earth', 'marine', 'climate', 'geology', 'ocean', 'environment'], blurb: 'You care about oceans, geology, weather systems and protecting our planet.', explore: ['Climate, ocean or geology competitions', 'Environmental fieldwork and conservation', 'Earth science summer programs'] },
+      stat:  { label: 'Statistics, Data Analytics & Operations Research', kw: ['statistics', 'analytics', 'operations', 'data', 'math'], blurb: 'You like turning messy numbers into clear insights and smart decisions.', explore: ['Data analytics challenges and spreadsheets/Python', 'Math and statistics competitions', 'Research projects using real datasets'] },
+      mktg:  { label: 'Marketing, Branding & Consumer Behavior', kw: ['marketing', 'branding', 'brand', 'consumer', 'advertising'], blurb: 'You understand what catches attention, why people choose things and how brands grow.', explore: ['Marketing and brand strategy cases', 'Running a student page or campaign', 'Entrepreneurship and pitch clubs'] },
+      acct:  { label: 'Accounting, Auditing & Corporate Finance', kw: ['accounting', 'auditing', 'corporate finance', 'finance', 'accounting'], blurb: 'You like accuracy, financial statements, valuation and keeping numbers clear.', explore: ['Finance and business case competitions', 'Personal finance and budgeting projects', 'Economics and accounting clubs'] },
+      intl:  { label: 'International Relations & Diplomacy', kw: ['international relations', 'diplomacy', 'global', 'foreign', 'politics'], blurb: 'You are drawn to global affairs, negotiations, treaties and cross-border cooperation.', explore: ['Model UN and diplomacy simulations', 'Global affairs essays and debates', 'Youth leadership and cultural exchange'] },
+      policy:{ label: 'Public Policy & Governance', kw: ['public policy', 'policy', 'governance', 'government', 'civic'], blurb: 'You want to design practical solutions and policies that solve real public problems.', explore: ['Policy writing and civic hackathons', 'Debate, MUN and youth parliaments', 'Community research projects'] },
+      rights:{ label: 'Human Rights & Constitutional Studies', kw: ['human rights', 'constitutional', 'rights', 'law', 'justice'], blurb: 'You care about fairness, legal principles, dignity and protecting rights.', explore: ['Mock trial, moot court or debate', 'Human rights advocacy and writing', 'Law and civic leadership programs'] },
+      uiux:  { label: 'Graphic, UI/UX & Visual Design', kw: ['graphic', 'ui', 'ux', 'visual design', 'design', 'art'], blurb: 'You care about clean layouts, usability, typography and visual storytelling.', explore: ['Figma UI/UX redesigns and design portfolio', 'Poster, branding or visual design work', 'Design challenges and showcases'] },
+      film:  { label: 'Film, Animation & Digital Media', kw: ['film', 'animation', 'video', 'cinema', 'media'], blurb: 'You love visual storytelling through camera, editing, sound or animation.', explore: ['Short films, animations or video essays', 'Student film festivals and media clubs', 'Digital content and creative portfolio'] },
+      journ: { label: 'Journalism, Publishing & Strategic PR', kw: ['journalism', 'publishing', 'public relations', 'pr', 'news', 'media'], blurb: 'You like investigating facts, reporting stories and shaping clear public messages.', explore: ['School newspaper, blog or student media', 'Interviewing and investigative articles', 'Communications and PR projects'] },
+      write: { label: 'Creative Writing, Literature & Linguistics', kw: ['writing', 'literature', 'linguistics', 'creative writing', 'language'], blurb: 'You love words, fiction, essays, poetry and how languages work.', explore: ['Writing contests and literary magazines', 'Essay competitions and creative portfolios', 'Language and literature clubs'] },
+      psych: { label: 'Psychology & Behavioral Sciences', kw: ['psychology', 'behavioral', 'behavioural', 'mind', 'human'], blurb: 'You are curious about why people act, feel and decide the way they do.', explore: ['Psychology research summaries and essays', 'Mental health and wellbeing awareness', 'Behavioral science competitions'] },
+      socsci:{ label: 'Sociology & Cultural Anthropology', kw: ['sociology', 'anthropology', 'culture', 'cultural', 'society'], blurb: 'You enjoy exploring cultures, traditions, social dynamics and human diversity.', explore: ['Cultural research and comparative essays', 'Community and youth dialogue initiatives', 'Social sciences summer programs'] },
+      devecon:{ label: 'Economics & Development Studies', kw: ['development', 'economics', 'poverty', 'growth', 'economy'], blurb: 'You want to understand how economies grow and how communities thrive long-term.', explore: ['Economics essay contests and research', 'Development and sustainability case studies', 'Policy and economics clubs'] },
+      supply:{ label: 'Supply Chain, Logistics & Operations', kw: ['supply chain', 'logistics', 'operations', 'management'], blurb: 'You like organizing systems so products and resources move smoothly and on time.', explore: ['Operations and logistics case challenges', 'Event or project management roles', 'Business and analytics competitions'] },
+      fintech:{ label: 'Fintech & Quantitative Finance', kw: ['fintech', 'quantitative', 'finance', 'trading', 'financial'], blurb: 'You combine finance, math and technology to build smarter financial tools.', explore: ['Quantitative/math + finance projects', 'Trading simulations and fintech ideas', 'Economics and coding clubs'] },
+      envpol:{ label: 'Environmental Policy & Conservation', kw: ['environmental policy', 'conservation', 'wildlife', 'nature', 'environment'], blurb: 'You want laws and action plans that protect ecosystems, habitats and nature.', explore: ['Conservation volunteering and campaigns', 'Environmental policy and sustainability essays', 'Climate and nature youth programs'] },
+      hist:  { label: 'History, Archaeology & Heritage Studies', kw: ['history', 'archaeology', 'heritage', 'ancient', 'historical'], blurb: 'You love uncovering past civilizations, historical turning points and cultural heritage.', explore: ['History research essays and archives', 'Heritage and museum initiatives', 'Historical storytelling and projects'] },
+      edu:   { label: 'Education, Pedagogy & EdTech', kw: ['education', 'pedagogy', 'edtech', 'teaching', 'learning'], blurb: 'You enjoy explaining ideas clearly, helping others learn and improving education.', explore: ['Peer tutoring or teaching initiatives', 'Educational tools, guides or study resources', 'Youth education and leadership programs'] },
+      sports:{ label: 'Sports Science, Kinesiology & Athletics', kw: ['sports', 'kinesiology', 'athletics', 'fitness', 'sport'], blurb: 'You are driven by movement, athletic performance, training and human physical potential.', explore: ['Sports teams, fitness training or coaching', 'Sports science and health reading', 'Athletic events and leadership'] },
+      agri:  { label: 'Agriculture, Food Science & Agrotech', kw: ['agriculture', 'food science', 'agrotech', 'farming', 'agri'], blurb: 'You care about sustainable food systems, crops, nutrition and smart farming tech.', explore: ['Agrotech, food or sustainability projects', 'Biology and environmental science studies', 'Community food/garden initiatives'] }
     };
     const KEYS = Object.keys(DIMS);
 
     // Each option adds weighted points to one or more fields.
     const Q = [
       { q: 'Which project would you give up a weekend for?', o: [
-        ['Build an app that people actually use', { tech: 3, eng: 1, biz: 1 }],
-        ['Design and test a device or structure', { eng: 3, arch: 1, math: 1 }],
-        ['Investigate how a disease or the body works', { bio: 3, sci: 2 }],
-        ['Write, film or design something that moves people', { art: 2, media: 3 }]
+        ['Build an app, game or smart tool people use', { tech: 3, soft: 3, ai: 2, cyber: 1, biz: 1 }],
+        ['Design and build a physical device, circuit or structure', { eng: 3, elec: 2, aero: 2, civil: 2, arch: 1, energy: 1 }],
+        ['Investigate health, medicine, DNA or how the brain works', { bio: 3, biotech: 2, neuro: 2, pharm: 1, pubhlth: 1, dent: 1, nursing: 1, vet: 1 }],
+        ['Write, film, design or report something that moves people', { art: 2, media: 3, uiux: 2, film: 2, journ: 2, write: 2 }]
       ]},
       { q: 'In a group project you naturally become the one who...', o: [
-        ['Plans the strategy and pitches the idea', { biz: 3, econ: 1, law: 1 }],
-        ['Digs into the data and finds the pattern', { math: 3, econ: 1, tech: 1, sci: 1 }],
-        ['Makes the final result look and feel great', { art: 3, arch: 1, media: 1 }],
-        ['Makes sure everyone is heard and the rules are fair', { law: 2, soc: 3 }]
+        ['Plans the strategy, pitches the idea or grows the audience', { biz: 3, mktg: 2, supply: 2, econ: 1, fintech: 1 }],
+        ['Digs into the data, numbers or patterns to find answers', { math: 3, stat: 3, ai: 2, acct: 2, fintech: 2, econ: 1 }],
+        ['Makes the final design, visuals or experience look great', { art: 3, uiux: 3, film: 2, arch: 1, write: 1 }],
+        ['Makes sure everyone is heard, rules are fair and people learn', { law: 2, soc: 3, rights: 2, policy: 2, edu: 2, psych: 1, socsci: 1 }]
       ]},
       { q: 'Which headline would you be proudest of?', o: [
-        ['Teen builds a tool used by thousands', { tech: 3, eng: 1 }],
-        ['Student team wins a national science prize', { sci: 3, bio: 1, math: 1 }],
-        ['Young founder raises first funding', { biz: 3, econ: 1 }],
-        ['Student proposal changes a local policy', { law: 2, soc: 3 }]
+        ['Teen builds an app, AI model or security tool used by thousands', { tech: 3, soft: 3, ai: 2, cyber: 2 }],
+        ['Student team wins a science, health or engineering prize', { sci: 3, bio: 2, eng: 2, phys: 2, chem: 2, chemE: 2, biotech: 2 }],
+        ['Young founder or team launches a venture, campaign or smart system', { biz: 3, mktg: 2, fintech: 2, devecon: 2, supply: 1, agri: 1 }],
+        ['Student proposal or story shapes policy, rights or community life', { law: 2, soc: 3, policy: 3, rights: 2, intl: 2, journ: 2, envpol: 2 }]
       ]},
-      { q: 'Which school subject makes you lose track of time?', o: [
-        ['Computer science, robotics or physics', { tech: 2, eng: 2, sci: 1 }],
-        ['Biology or chemistry', { bio: 3, sci: 2 }],
-        ['Math or economics', { math: 3, econ: 2 }],
-        ['Literature, history or art', { art: 1, media: 2, soc: 2, law: 1 }]
+      { q: 'Which school subject or topic makes you lose track of time?', o: [
+        ['Computer science, coding, robotics, physics or engineering', { tech: 2, soft: 2, eng: 2, phys: 2, elec: 2, aero: 2, civil: 1 }],
+        ['Biology, chemistry, health, psychology or nature', { bio: 3, sci: 2, chem: 2, biotech: 2, neuro: 2, psych: 2, pharm: 1, vet: 1, agri: 1 }],
+        ['Math, statistics, economics or finance', { math: 3, stat: 2, econ: 2, acct: 2, fintech: 2, devecon: 1 }],
+        ['Literature, history, languages, media, art or civic studies', { art: 1, media: 2, soc: 2, law: 1, write: 2, hist: 2, journ: 2, intl: 2, socsci: 2 }]
       ]},
       { q: 'How do you prefer to solve a hard problem?', o: [
-        ['Break it into logical steps or code', { tech: 3, math: 2 }],
-        ['Form a hypothesis and test it', { sci: 3, bio: 2 }],
-        ['Sketch many ideas and prototype', { arch: 2, art: 2, eng: 2 }],
-        ['Weigh the arguments on every side', { law: 3, soc: 2 }]
+        ['Break it into logical steps, models, code or systems', { tech: 3, math: 2, stat: 2, ai: 2, soft: 2, cyber: 1, supply: 1 }],
+        ['Form a hypothesis, test it in a lab/field or study human behavior', { sci: 3, bio: 2, chem: 2, phys: 2, psych: 2, neuro: 2, earth: 2, pubhlth: 1 }],
+        ['Sketch many ideas, build prototypes or refine the design', { arch: 2, art: 2, eng: 2, uiux: 2, film: 2, elec: 1, aero: 1, civil: 1, chemE: 1 }],
+        ['Weigh arguments, laws, global context or how to teach/guide others', { law: 3, soc: 2, policy: 2, rights: 2, intl: 2, edu: 2, devecon: 1, envpol: 1 }]
       ]},
-      { q: 'Which competition would you sign up for first?', o: [
-        ['Hackathon or robotics olympiad', { tech: 3, eng: 2 }],
-        ['Science olympiad or research fair', { sci: 3, bio: 1, math: 1 }],
-        ['Pitch or business-case competition', { biz: 3, econ: 2 }],
-        ['Model UN or debate tournament', { law: 3, soc: 2 }]
+      { q: 'Which competition or program would you sign up for first?', o: [
+        ['Hackathon, coding contest, CTF or robotics olympiad', { tech: 3, soft: 2, ai: 2, cyber: 2, eng: 2, elec: 1 }],
+        ['Science olympiad, research fair, bio/health or engineering challenge', { sci: 3, bio: 2, phys: 2, chem: 2, biotech: 2, aero: 1, energy: 1, agri: 1 }],
+        ['Business-case, pitch, marketing or economics/finance competition', { biz: 3, econ: 2, mktg: 2, acct: 2, fintech: 2, supply: 1 }],
+        ['Model UN, debate, mock trial, policy forum or writing contest', { law: 3, soc: 2, intl: 2, policy: 2, rights: 2, write: 2, journ: 1 }]
       ]},
-      { q: 'Which creative challenge sounds best?', o: [
-        ['Design a building or public space', { arch: 3, art: 1, eng: 1 }],
-        ['Produce a short film or podcast', { media: 3, art: 2 }],
-        ['Create a brand and visual identity', { art: 3, biz: 1, media: 1 }],
-        ['Write an investigative article or story', { media: 2, soc: 2 }]
+      { q: 'Which creative or hands-on challenge sounds best?', o: [
+        ['Design a building, public space, city layout or sustainable structure', { arch: 3, civil: 2, art: 1, eng: 1, energy: 1, envpol: 1 }],
+        ['Produce a short film, animation, video or podcast', { media: 3, film: 3, art: 2, uiux: 1, journ: 1 }],
+        ['Create a brand identity, UI/UX interface or visual campaign', { art: 3, uiux: 3, mktg: 2, biz: 1, media: 1 }],
+        ['Write a story, feature article, research piece or learning guide', { media: 2, write: 3, journ: 2, edu: 2, hist: 1, socsci: 1 }]
       ]},
       { q: 'What kind of impact do you want to have?', o: [
-        ['Make healthcare and medicine better', { bio: 3, sci: 1 }],
-        ['Create jobs and sustainable growth', { biz: 2, econ: 3 }],
-        ['Protect rights and improve societies', { law: 3, soc: 2 }],
-        ['Build technology that reaches millions', { tech: 3, eng: 1 }],
-        ['Shape cities and how people live', { arch: 3, soc: 1, eng: 1 }]
+        ['Improve health, medicine, care or wellbeing for people or animals', { bio: 3, pubhlth: 2, pharm: 2, nursing: 2, dent: 2, vet: 2, psych: 2, neuro: 1, sci: 1 }],
+        ['Create sustainable growth, smart systems, jobs or clean energy', { biz: 2, econ: 3, devecon: 2, energy: 2, supply: 2, fintech: 1, agri: 2 }],
+        ['Protect rights, shape fair policy, strengthen global ties or educate youth', { law: 3, soc: 2, rights: 2, policy: 2, intl: 2, edu: 2, envpol: 1 }],
+        ['Build technology, software, AI or security that reaches millions', { tech: 3, soft: 2, ai: 2, cyber: 2, eng: 1 }],
+        ['Shape cities, spaces, heritage or environmental conservation', { arch: 3, civil: 2, envpol: 2, earth: 2, hist: 1, soc: 1, eng: 1 }]
       ]},
-      { q: 'Your ideal place to work is...', o: [
-        ['A lab or a clinic', { bio: 2, sci: 3 }],
-        ['A studio or workshop', { art: 2, arch: 2, media: 1, eng: 1 }],
-        ['A fast-moving team or startup', { biz: 3, tech: 1, econ: 1 }],
-        ['A courtroom, newsroom or policy office', { law: 2, media: 1, soc: 2 }]
+      { q: 'Your ideal place to work or explore is...', o: [
+        ['A research lab, clinic, hospital or field/nature site', { bio: 2, sci: 3, chem: 2, biotech: 2, earth: 2, nursing: 2, dent: 1, pharm: 1, vet: 2, agri: 2 }],
+        ['A design studio, workshop, stage or film/media set', { art: 2, arch: 2, uiux: 2, film: 2, media: 1, eng: 1, elec: 1, aero: 1 }],
+        ['A fast-moving startup, tech team, finance hub or operations center', { biz: 3, tech: 1, soft: 2, ai: 1, econ: 1, fintech: 2, acct: 2, supply: 2, mktg: 1 }],
+        ['A courtroom, newsroom, embassy, policy office, school or archive', { law: 2, media: 1, soc: 2, journ: 2, intl: 2, policy: 2, rights: 2, edu: 2, hist: 2 }]
       ]},
       { q: 'Which skill would you most like to master?', o: [
-        ['Programming and building systems', { tech: 3, eng: 1 }],
-        ['Statistics and modeling', { math: 3, econ: 1, sci: 1 }],
-        ['Public speaking and persuasion', { law: 2, biz: 2, soc: 1 }],
-        ['Drawing, design or visual storytelling', { art: 3, media: 1, arch: 1 }]
+        ['Programming, building software/AI or securing systems', { tech: 3, soft: 2, ai: 2, cyber: 2, eng: 1 }],
+        ['Statistics, data modeling, quantitative analysis or financial numbers', { math: 3, stat: 3, econ: 1, fintech: 2, acct: 2, sci: 1 }],
+        ['Public speaking, persuasion, negotiation, leadership or teaching', { law: 2, biz: 2, soc: 1, intl: 2, policy: 2, edu: 2, mktg: 1 }],
+        ['Visual design, UI/UX, filmmaking, writing or athletic/physical craft', { art: 3, uiux: 2, film: 2, write: 2, media: 1, arch: 1, sports: 2 }]
       ]},
       { q: 'You have a free weekend. You pick...', o: [
-        ['A coding challenge or tinkering with electronics', { tech: 2, eng: 3 }],
-        ['A science museum or nature lab visit', { sci: 3, bio: 1 }],
-        ['A startup meetup or an investing simulation', { biz: 2, econ: 3 }],
-        ['A mock trial, debate or community project', { law: 2, soc: 3 }],
-        ['An art, architecture or film workshop', { art: 2, arch: 2, media: 2 }]
+        ['A coding sprint, AI/data project, security lab or electronics build', { tech: 2, soft: 2, ai: 2, cyber: 2, eng: 3, elec: 2 }],
+        ['A science museum, lab visit, nature trail or animal/health volunteering', { sci: 3, bio: 1, earth: 2, envpol: 2, vet: 2, nursing: 1, pubhlth: 1, agri: 1 }],
+        ['A startup meetup, investing/business simulation or ops challenge', { biz: 2, econ: 3, fintech: 2, acct: 1, supply: 2, mktg: 2, devecon: 1 }],
+        ['A mock trial, debate, MUN, tutoring or community/heritage project', { law: 2, soc: 3, intl: 2, policy: 2, rights: 2, edu: 2, hist: 1, psych: 1, socsci: 1 }],
+        ['An art, UI/UX, architecture, writing, film or sports training session', { art: 2, arch: 2, media: 2, uiux: 2, write: 2, film: 2, sports: 2 }]
       ]},
-      { q: 'How do you feel about numbers?', o: [
-        ['Love them: patterns, proofs and probabilities', { math: 3, econ: 1, tech: 1 }],
-        ['Useful for experiments and measuring things', { sci: 2, eng: 2, bio: 1 }],
-        ['Useful for budgets and decisions', { biz: 2, econ: 3 }],
-        ['I prefer words and ideas to numbers', { law: 1, media: 2, soc: 2, art: 1 }]
+      { q: 'How do you feel about numbers and data?', o: [
+        ['Love them: math, proofs, probabilities, data or finance models', { math: 3, stat: 3, econ: 1, fintech: 2, acct: 2, tech: 1, ai: 1 }],
+        ['Useful for experiments, measurements, health or physical systems', { sci: 2, eng: 2, bio: 1, phys: 2, chem: 2, elec: 1, aero: 1, earth: 1, sports: 1 }],
+        ['Useful for budgets, markets, growth, logistics or sustainability', { biz: 2, econ: 3, mktg: 1, supply: 2, devecon: 2, energy: 1, agri: 1 }],
+        ['I prefer words, stories, people, design or ideas over heavy numbers', { law: 1, media: 2, soc: 2, art: 1, write: 3, journ: 2, uiux: 2, film: 2, hist: 2, psych: 1, socsci: 2, rights: 1 }]
       ]}
     ];
 
@@ -150,6 +191,34 @@
       return best;
     }
 
+    async function saveQuizResultForAdvisor(rank) {
+      const top5 = rank.slice(0, 5).map(r => ({
+        key: r.k,
+        field: DIMS[r.k].label,
+        match_percent: r.pct,
+        tier: tier(r.pct)
+      }));
+
+      const payload = {
+        completed_at: new Date().toISOString(),
+        top_fields: top5,
+        summary_text: top5.map((x, idx) => `${idx + 1}. ${x.field} (${x.match_percent}% - ${x.tier})`).join('; ')
+      };
+
+      try {
+        localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(payload));
+      } catch (_) {}
+
+      try {
+        const { data: { session } } = await SB.auth.getSession();
+        if (session?.user) {
+          await SB.auth.updateUser({
+            data: { latest_quiz_result: payload }
+          });
+        }
+      } catch (_) {}
+    }
+
     const bar = p => `<div class="h-2 rounded-full bg-purple-100 dark:bg-purple-950 overflow-hidden"><div class="h-full rounded-full bg-purple-600" style="width:${p}%"></div></div>`;
 
     function pick(a) {
@@ -168,6 +237,8 @@
     async function showResults() {
       await dataReady;
       const rank = score(ans);
+      await saveQuizResultForAdvisor(rank);
+
       const top = rank[0];
       const t = DIMS[top.k];
       const topName = matchName(top.k);
