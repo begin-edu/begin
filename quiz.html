@@ -198,11 +198,12 @@
         match_percent: r.pct,
         tier: tier(r.pct)
       }));
+      const summaryText = top5.map((x, idx) => `${idx + 1}. ${x.field} (${x.match_percent}% - ${x.tier})`).join('; ');
 
       const payload = {
         completed_at: new Date().toISOString(),
         top_fields: top5,
-        summary_text: top5.map((x, idx) => `${idx + 1}. ${x.field} (${x.match_percent}% - ${x.tier})`).join('; ')
+        summary_text: summaryText
       };
 
       try {
@@ -215,8 +216,22 @@
           await SB.auth.updateUser({
             data: { latest_quiz_result: payload }
           });
+
+          const top = rank[0];
+          const { error: insertErr } = await SB.from('quiz_results').insert([{
+            user_id: session.user.id,
+            top_field: DIMS[top.k].label,
+            top_percent: top.pct,
+            top_fields: top5,
+            summary_text: summaryText
+          }]);
+          if (insertErr) {
+            console.warn('quiz_results insert warning:', insertErr);
+          }
         }
-      } catch (_) {}
+      } catch (err) {
+        console.warn('Save quiz result warning:', err);
+      }
     }
 
     const bar = p => `<div class="h-2 rounded-full bg-purple-100 dark:bg-purple-950 overflow-hidden"><div class="h-full rounded-full bg-purple-600" style="width:${p}%"></div></div>`;
