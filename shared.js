@@ -10,6 +10,7 @@ const SUN = '\u2600\uFE0F', MOON = '\u{1F319}', FIRE = '\u{1F525}';
 
 const THEME_KEY = 'begin_theme';
 const INTRO_KEY = 'begin_seen_intro';
+const COOKIE_KEY = 'begin_cookie_consent';
 
 let currentTheme = (() => {
   try {
@@ -58,6 +59,45 @@ function playIntroPopup() {
 // Show the intro immediately, before the page content appears
 playIntroPopup();
 
+function renderCookieBanner() {
+  if ($('beginCookieBanner')) return;
+  let saved = '';
+  try { saved = localStorage.getItem(COOKIE_KEY) || ''; } catch {}
+  if (saved === 'accepted' || saved === 'declined') return;
+
+  const b = document.createElement('div');
+  b.id = 'beginCookieBanner';
+  b.className = 'fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-6 sm:left-6 sm:max-w-xl sm:mx-auto z-50 rounded-2xl border border-purple-200 dark:border-purple-800/60 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-4 sm:p-5 shadow-xl';
+  b.innerHTML = `
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+        <p class="font-bold text-slate-900 dark:text-white mb-0.5">We value your privacy</p>
+        <p>
+          We use essential cookies and local storage to keep Begin running smoothly. Read our
+          <a href="privacy.html" class="text-purple-600 dark:text-purple-400 font-semibold hover:underline">Privacy Policy</a>.
+        </p>
+      </div>
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button id="declineCookiesBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          Decline
+        </button>
+        <button id="acceptCookiesBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-purple-600 hover:bg-purple-700 text-white shadow-sm transition">
+          Accept
+        </button>
+      </div>
+    </div>`;
+
+  document.body.appendChild(b);
+
+  const setConsent = val => {
+    try { localStorage.setItem(COOKIE_KEY, val); } catch {}
+    b.remove();
+  };
+
+  $('acceptCookiesBtn')?.addEventListener('click', () => setConsent('accepted'));
+  $('declineCookiesBtn')?.addEventListener('click', () => setConsent('declined'));
+}
+
 
 // ---- Footer (appears on every page) ----
 // Put your real profile links between the quotes. Empty = icon hidden.
@@ -90,7 +130,7 @@ function renderFooter(staff) {
       <h3 class="mt-12 text-sm tracking-[.3em] uppercase">Explore</h3>
       <div class="mt-4">${link('opportunities.html', 'Opportunities')}${link('advisor.html', 'AI Advisor')}${link('plan.html', 'Planner')}${link('quiz.html', 'Field Quiz')}</div>
       <h3 class="mt-10 text-sm tracking-[.3em] uppercase">Begin</h3>
-      <div class="mt-4">${link('index.html', 'Home')}${link('submit.html', 'Share an opportunity')}${staff ? link('admin.html', 'Dashboard') : ''}</div>
+      <div class="mt-4">${link('index.html', 'Home')}${link('submit.html', 'Share an opportunity')}${link('privacy.html', 'Privacy Policy')}${staff ? link('admin.html', 'Dashboard') : ''}</div>
       <p class="mt-10 text-[11px] text-slate-500 dark:text-slate-400">&copy; ${new Date().getFullYear()} Begin &middot; Your first step</p>
     </div>`;
   document.body.appendChild(f);
@@ -303,6 +343,7 @@ async function initShared() {
   });
 
   renderFooter(staff);
+  renderCookieBanner();
 
   return { user, role };
 }
