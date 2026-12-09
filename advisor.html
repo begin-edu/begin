@@ -54,8 +54,10 @@
   </main>
 
   <script>
-    const FN = 'advisor';
+    // IMPORTANT: this must be the real function slug shown in the Supabase Test window title ("quick-responder")
+    const FN = 'quick-responder';
     const SUPABASE_PROJECT_URL = 'https://vhgdiwrnvjfxplhcdulw.supabase.co';
+    const PUBLIC_KEY = 'sb_publishable_0GpN4dmQn-b8CHxg_DovTg_rzzUoEaw';
     const STORAGE_KEY = 'begin_advisor_chats_v2';
     const QUIZ_STORAGE_KEY = 'begin_latest_quiz_result_v1';
     const WELCOME = 'Hi! I am the Begin AI Advisor. I use your "Planner" profile, deadlines, and Field Match Quiz results when available, and I can help you with education, career pathways, academic exams (SAT, ACT, IELTS, TOEFL, AP), scholarships, and activities on Begin.';
@@ -156,7 +158,7 @@ Quiz & Opportunities Context:
         const bulletMatch = trimmed.match(/^(\*|-)\s+(.*)$/);
         const content = bulletMatch ? bulletMatch[2] : line;
         const formattedInline = content.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-        return bulletMatch ? `• ${formattedInline}` : formattedInline;
+        return bulletMatch ? `\u2022 ${formattedInline}` : formattedInline;
       });
       return lines.join('<br>');
     }
@@ -245,29 +247,28 @@ Quiz & Opportunities Context:
     }
 
     function getSupabaseKey() {
-      return (
-        window.SUPABASE_ANON_KEY ||
-        window.ANON_KEY ||
-        SB?.supabaseKey ||
-        SB?.auth?.headers?.apikey ||
-        ''
-      );
+      return window.SUPABASE_ANON_KEY || window.ANON_KEY || SB?.supabaseKey || PUBLIC_KEY;
     }
 
     async function invokeDirectFunction(fnName, payload) {
       const baseUrl = (SB?.supabaseUrl || SUPABASE_PROJECT_URL).replace(/\/+$/, '');
       const anonKey = getSupabaseKey();
 
+      // Send the signed-in student's own token, so the function can load their profile, tasks and quiz results
+      let token = '';
+      try {
+        const { data: { session } } = await SB.auth.getSession();
+        token = session?.access_token || '';
+      } catch (_) {}
+
       const headers = {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'apikey': anonKey,
+        'Authorization': 'Bearer ' + (token || anonKey)
       };
-      if (anonKey) {
-        headers['apikey'] = anonKey;
-        headers['Authorization'] = `Bearer ${anonKey}`;
-      }
 
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = controller ? setTimeout(() => controller.abort(), 25000) : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 60000) : null;
 
       try {
         const res = await fetch(`${baseUrl}/functions/v1/${fnName}`, {
@@ -295,7 +296,7 @@ Quiz & Opportunities Context:
         return parsed;
       } catch (err) {
         if (err?.name === 'AbortError') {
-          throw new Error('Request timed out on Safari');
+          throw new Error('The advisor took too long to answer. Please try again.');
         }
         throw err;
       } finally {
