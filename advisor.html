@@ -41,14 +41,14 @@
     <div class="flex gap-2 overflow-x-auto pb-2 mb-3 text-xs">
       <button onclick="quickAsk('Build me a step-by-step roadmap for fully funded scholarships and summer programs')" class="whitespace-nowrap px-3 py-1.5 rounded-full border border-purple-200 dark:border-purple-900/50 bg-white dark:bg-slate-900/70 hover:border-purple-500">Scholarship roadmap</button>
       <button onclick="quickAsk('Give me a study strategy and score targets for SAT, ACT, IELTS, TOEFL, and AP exams')" class="whitespace-nowrap px-3 py-1.5 rounded-full border border-purple-200 dark:border-purple-900/50 bg-white dark:bg-slate-900/70 hover:border-purple-500">Academic exams guide</button>
-      <button onclick="quickAsk('Which active opportunities on Begin fit high school students right now?')" class="whitespace-nowrap px-3 py-1.5 rounded-full border border-purple-200 dark:border-purple-900/50 bg-white dark:bg-slate-900/70 hover:border-purple-500">Begin opportunities</button>
-      <button onclick="quickAsk('How can I strengthen my extracurricular profile and personal statement?')" class="whitespace-nowrap px-3 py-1.5 rounded-full border border-purple-200 dark:border-purple-900/50 bg-white dark:bg-slate-900/70 hover:border-purple-500">Profile &amp; essays</button>
+      <button onclick="quickAsk('Which active opportunities on Begin fit my profile and quiz results right now?')" class="whitespace-nowrap px-3 py-1.5 rounded-full border border-purple-200 dark:border-purple-900/50 bg-white dark:bg-slate-900/70 hover:border-purple-500">Begin opportunities</button>
+      <button onclick="quickAsk('Analyze my Field Match Quiz results and suggest majors, extracurriculars, and scholarships')" class="whitespace-nowrap px-3 py-1.5 rounded-full border border-purple-200 dark:border-purple-900/50 bg-white dark:bg-slate-900/70 hover:border-purple-500">My quiz results</button>
     </div>
 
     <div id="chat" class="h-[60vh] overflow-y-auto space-y-3 p-4 rounded-2xl border border-purple-200 dark:border-purple-900/40 bg-white dark:bg-slate-900/60"></div>
 
     <form id="f" class="mt-3 flex gap-2">
-      <input id="q" maxlength="1200" autocomplete="off" placeholder="Ask about scholarships, SAT, IELTS, AP, or Begin opportunities..." class="flex-1 bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-500">
+      <input id="q" maxlength="1200" autocomplete="off" placeholder="Ask about scholarships, SAT, IELTS, AP, or your quiz results..." class="flex-1 bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-500">
       <button id="go" class="bg-purple-600 hover:bg-purple-500 text-white font-semibold px-5 rounded-xl transition">Send</button>
     </form>
   </main>
@@ -56,13 +56,14 @@
   <script>
     const FN = 'advisor';
     const STORAGE_KEY = 'begin_advisor_chats_v2';
-    const WELCOME = 'Hi! I am the Begin AI Advisor. I use your "Planner" profile and deadlines when available, and I can help you with scholarships, academic exams (SAT, ACT, IELTS, TOEFL, AP), application strategy, and opportunities listed on Begin.';
+    const QUIZ_STORAGE_KEY = 'begin_latest_quiz_result_v1';
+    const WELCOME = 'Hi! I am the Begin AI Advisor. I use your "Planner" profile, deadlines, and Field Match Quiz results when available, and I can help you with scholarships, academic exams (SAT, ACT, IELTS, TOEFL, AP), application strategy, and opportunities listed on Begin.';
 
     const ADVISOR_SYSTEM_PROMPT = `You are the AI Academic & Opportunities Advisor for Begin, a platform helping students discover scholarships, competitions, summer programs, volunteering, and academic pathways.
 
 Tone & Boundaries:
 - Be warm, friendly, encouraging, and easy to talk to. Match the user's language naturally (whether English, Arabic, or casual Arabic/Franco), while keeping advice clear, practical, and helpful.
-- If a student mentions a quiz result or score (such as field match percentages), respond supportively, explain what it suggests, and connect it to relevant majors, activities, and opportunities.
+- Whenever the student's Field Match Quiz results are provided in the context below (or mentioned by the student), reference their top matched fields and percentages directly, explain what they indicate, and connect them to suitable majors, extracurriculars, and opportunities on Begin.
 - If the user uses profanity, insults, harassment, or asks for harmful, abusive, or prohibited content: refuse calmly, firmly, and briefly in one or two sentences without lecturing or arguing, and invite them to keep the conversation focused on study, exams, scholarships, or opportunities.
 
 Core Guidance Areas:
@@ -71,7 +72,7 @@ Core Guidance Areas:
 2. ACADEMIC & STANDARDIZED EXAMS:
    - Preparation strategies, test structure, pacing, and realistic target scores for exams such as the Digital SAT, ACT, IELTS, TOEFL, AP exams, and school curricula.
 3. OPPORTUNITIES ON BEGIN:
-   - Review the active opportunities listed on Begin below. Whenever a student's field, grade, or goal matches any listed opportunity, highlight it clearly with its organizer, field, funding details, and deadline.
+   - Review the active opportunities listed on Begin below. Whenever a student's field, quiz results, grade, or goal matches any listed opportunity, highlight it clearly with its organizer, field, funding details, and deadline.
 
 Guidelines:
 - Keep responses well-structured, concise, and actionable.
@@ -80,6 +81,7 @@ Guidelines:
     let chats = [];
     let activeId = null;
     let oppsContext = '';
+    let quizContext = '';
 
     function toggleDrawer(force) {
       const d = $('historyDrawer');
@@ -202,6 +204,29 @@ Guidelines:
       $('f').dispatchEvent(new Event('submit', { cancelable: true }));
     }
 
+    async function loadQuizContext() {
+      let result = null;
+      try {
+        const localRaw = localStorage.getItem(QUIZ_STORAGE_KEY);
+        if (localRaw) result = JSON.parse(localRaw);
+      } catch (_) {}
+
+      try {
+        const { data: { session } } = await SB.auth.getSession();
+        const metaResult = session?.user?.user_metadata?.latest_quiz_result;
+        if (metaResult && (!result || new Date(metaResult.completed_at) > new Date(result.completed_at || 0))) {
+          result = metaResult;
+        }
+      } catch (_) {}
+
+      if (result && Array.isArray(result.top_fields) && result.top_fields.length) {
+        const lines = result.top_fields.map((f, idx) =>
+          `${idx + 1}. ${f.field}: ${f.match_percent}% (${f.tier})`
+        ).join('\n');
+        quizContext = `STUDENT FIELD MATCH QUIZ RESULTS (Completed: ${result.completed_at || 'Recently'}):\n${lines}`;
+      }
+    }
+
     async function loadOpportunitiesContext() {
       try {
         const { data } = await SB
@@ -260,8 +285,12 @@ Guidelines:
       $('chat').scrollTop = $('chat').scrollHeight;
       $('go').disabled = true;
 
+      const fullSystemPrompt = [ADVISOR_SYSTEM_PROMPT, quizContext, oppsContext]
+        .filter(Boolean)
+        .join('\n\n');
+
       const apiMessages = [
-        { role: 'system', content: ADVISOR_SYSTEM_PROMPT + (oppsContext ? '\n\n' + oppsContext : '') },
+        { role: 'system', content: fullSystemPrompt },
         ...cur.messages.slice(-16).map(m => ({
           role: m.role === 'assistant' ? 'assistant' : 'user',
           content: m.text
@@ -287,7 +316,7 @@ Guidelines:
       loadChats();
       renderHistoryList();
       renderMessages();
-      await loadOpportunitiesContext();
+      await Promise.all([loadQuizContext(), loadOpportunitiesContext()]);
     })();
   </script>
 </body>
