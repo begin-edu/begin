@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AI Advisor | Begin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={darkMode:["selector","[data-theme=\"dark\"]"]}</script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="shared.js"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#030712] dark:text-slate-50">
+  <div id="nav"></div>
+  <main class="max-w-3xl mx-auto px-4 py-6 relative">
+    <div class="flex items-center justify-between gap-3 mb-4">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleDrawer()" aria-label="Chat history" title="Chat history" class="p-2.5 rounded-xl border border-purple-200 dark:border-purple-900/50 bg-white dark:bg-slate-900 hover:border-purple-500 transition">
+          <svg class="w-5 h-5 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold">Begin AI Advisor</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Scholarships, academic exams (SAT, ACT, IELTS, TOEFL, AP) &amp; Begin opportunities</p>
+        </div>
+      </div>
+      <button onclick="newChat()" class="bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">+ New</button>
+    </div>
+
+    <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="hidden fixed inset-0 z-40 bg-black/60"></div>
+    <aside id="historyDrawer" class="hidden fixed top-0 left-0 bottom-0 z-50 w-72 max-w-[82vw] bg-white dark:bg-slate-950 border-r border-purple-200 dark:border-purple-900/50 p-4 flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-purple-200/60 dark:border-purple-900/40">
+        <span class="font-bold text-sm text-purple-600 dark:text-purple-400">Chat history</span>
+        <button onclick="toggleDrawer(false)" class="text-xl leading-none px-2">&times;</button>
+      </div>
+      <button onclick="newChat();toggleDrawer(false)" class="mt-3 w-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold py-2.5 rounded-xl transition">+ New conversation</button>
+      <div id="historyList" class="mt-3 flex-1 overflow-y-auto space-y-1.5"></div>
+      <button onclick="clearHistory()" class="mt-3 w-full text-xs py-2 rounded-xl border border-red-200 dark:border-red-900/40 text-red-500 hover:bg-red-500/10 transition">Clear all history</button>
+    </aside>
+
+    <div class="flex gap-2 overflow-x-auto pb-2 mb-3 text-xs">
+      <button onclick="quickAsk('Build me a step-by-step roadmap for fully funded scholarships and summer programs')" class="whitespace-nowrap px-3 py-1.5 rounded-full border border-purple-200 dark:border-purple-900/50 bg-white dark:bg-slate-900/70 hover:border-purple-500">Scholarship roadmap</button>
+      <button onclick="quickAsk('Give me a study strategy and score targets for SAT, ACT, IELTS, TOEFL, and AP exams')" class="whitespace-nowrap px-3 py-1.5 rounded-full border border-purple-200 dark:border-purple-900/50 bg-white dark:bg-slate-900/70 hover:border-purple-500">Academic exams guide</button>
+      <button onclick="quickAsk('Which active opportunities on Begin fit high school students right now?')" class="whitespace-nowrap px-3 py-1.5 rounded-full border border-purple-200 dark:border-purple-900/50 bg-white dark:bg-slate-900/70 hover:border-purple-500">Begin opportunities</button>
+      <button onclick="quickAsk('How can I strengthen my extracurricular profile and personal statement?')" class="whitespace-nowrap px-3 py-1.5 rounded-full border border-purple-200 dark:border-purple-900/50 bg-white dark:bg-slate-900/70 hover:border-purple-500">Profile &amp; essays</button>
+    </div>
+
+    <div id="chat" class="h-[60vh] overflow-y-auto space-y-3 p-4 rounded-2xl border border-purple-200 dark:border-purple-900/40 bg-white dark:bg-slate-900/60"></div>
+
+    <form id="f" class="mt-3 flex gap-2">
+      <input id="q" maxlength="1200" autocomplete="off" placeholder="Ask about scholarships, SAT, IELTS, AP, or Begin opportunities..." class="flex-1 bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-purple-500">
+      <button id="go" class="bg-purple-600 hover:bg-purple-500 text-white font-semibold px-5 rounded-xl transition">Send</button>
+    </form>
+  </main>
+
+  <script>
+    const FN = 'advisor';
+    const STORAGE_KEY = 'begin_advisor_chats_v2';
+    const WELCOME = 'Hi! I am the Begin AI Advisor. I use your "Planner" profile and deadlines when available, and I can help you with scholarships, academic exams (SAT, ACT, IELTS, TOEFL, AP), application strategy, and opportunities listed on Begin.';
+
+    const ADVISOR_SYSTEM_PROMPT = `You are the AI Academic & Opportunities Advisor for Begin, a platform helping students discover scholarships, competitions, summer programs, volunteering, and academic pathways.
+
+Tone & Boundaries:
+- Be warm, friendly, encouraging, and easy to talk to. Match the user's language naturally (whether English, Arabic, or casual Arabic/Franco), while keeping advice clear, practical, and helpful.
+- If a student mentions a quiz result or score (such as field match percentages), respond supportively, explain what it suggests, and connect it to relevant majors, activities, and opportunities.
+- If the user uses profanity, insults, harassment, or asks for harmful, abusive, or prohibited content: refuse calmly, firmly, and briefly in one or two sentences without lecturing or arguing, and invite them to keep the conversation focused on study, exams, scholarships, or opportunities.
+
+Core Guidance Areas:
+1. SCHOLARSHIPS & FINANCIAL AID:
+   - Fully funded and partially funded scholarships, university financial aid (such as Common App and CSS Profile), merit vs. need-based funding, eligibility criteria, required documents, essays, recommendation letters, and application timelines.
+2. ACADEMIC & STANDARDIZED EXAMS:
+   - Preparation strategies, test structure, pacing, and realistic target scores for exams such as the Digital SAT, ACT, IELTS, TOEFL, AP exams, and school curricula.
+3. OPPORTUNITIES ON BEGIN:
+   - Review the active opportunities listed on Begin below. Whenever a student's field, grade, or goal matches any listed opportunity, highlight it clearly with its organizer, field, funding details, and deadline.
+
+Guidelines:
+- Keep responses well-structured, concise, and actionable.
+- Give concrete next steps and ask focused follow-up questions when helpful.`;
+
+    let chats = [];
+    let activeId = null;
+    let oppsContext = '';
+
+    function toggleDrawer(force) {
+      const d = $('historyDrawer');
+      const b = $('drawerBackdrop');
+      const show = typeof force === 'boolean' ? force : d.classList.contains('hidden');
+      d.classList.toggle('hidden', !show);
+      b.classList.toggle('hidden', !show);
+    }
+
+    function loadChats() {
+      try {
+        chats = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        if (!Array.isArray(chats)) chats = [];
+      } catch {
+        chats = [];
+      }
+      if (!chats.length) createChatObject();
+      else activeId = chats[0].id;
+    }
+
+    function saveChats() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(chats.slice(0, 30)));
+      } catch (_) {}
+    }
+
+    function createChatObject() {
+      const c = {
+        id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title: 'New conversation',
+        updatedAt: Date.now(),
+        messages: [{ role: 'assistant', text: WELCOME }]
+      };
+      chats.unshift(c);
+      activeId = c.id;
+      saveChats();
+      return c;
+    }
+
+    function getActive() {
+      return chats.find(c => c.id === activeId) || chats[0] || createChatObject();
+    }
+
+    function deleteSingleChat(id, e) {
+      e.stopPropagation();
+      chats = chats.filter(c => c.id !== id);
+      if (!chats.length) createChatObject();
+      else if (activeId === id) activeId = chats[0].id;
+      saveChats();
+      renderHistoryList();
+      renderMessages();
+    }
+
+    function renderHistoryList() {
+      const box = $('historyList');
+      if (!box) return;
+      box.innerHTML = chats.map(c => {
+        const active = c.id === activeId;
+        const date = new Date(c.updatedAt || Date.now()).toLocaleDateString();
+        return `
+          <div onclick="selectChat('${c.id}');toggleDrawer(false)" class="group flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition ${active ? 'bg-purple-600 text-white' : 'hover:bg-purple-50 dark:hover:bg-purple-950/50 text-slate-700 dark:text-slate-200'}">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold truncate">${esc(c.title || 'Conversation')}</p>
+              <p class="text-[10px] ${active ? 'text-purple-200' : 'text-slate-400'}">${date}</p>
+            </div>
+            <button onclick="deleteSingleChat('${c.id}', event)" title="Delete" class="text-xs opacity-70 hover:opacity-100 px-1.5">&times;</button>
+          </div>`;
+      }).join('');
+    }
+
+    function formatAdvisorText(raw) {
+      const safe = esc(String(raw || ''));
+      const lines = safe.split('\n').map(line => {
+        const trimmed = line.trimStart();
+        const bulletMatch = trimmed.match(/^(\*|-)\s+(.*)$/);
+        const content = bulletMatch ? bulletMatch[2] : line;
+        const formattedInline = content.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        return bulletMatch ? `• ${formattedInline}` : formattedInline;
+      });
+      return lines.join('<br>');
+    }
+
+    function renderMessages() {
+      const box = $('chat');
+      const cur = getActive();
+      box.innerHTML = '';
+      cur.messages.forEach(m => {
+        const d = document.createElement('div');
+        const me = m.role === 'user';
+        d.className = 'max-w-[86%] px-4 py-3 rounded-2xl text-sm leading-relaxed ' + (me ? 'ml-auto bg-purple-600 text-white' : 'mr-auto bg-purple-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100');
+        d.innerHTML = me ? esc(m.text).replace(/\n/g, '<br>') : formatAdvisorText(m.text);
+        box.appendChild(d);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function selectChat(id) {
+      activeId = id;
+      renderHistoryList();
+      renderMessages();
+    }
+
+    function newChat() {
+      createChatObject();
+      renderHistoryList();
+      renderMessages();
+    }
+
+    function clearHistory() {
+      if (!confirm('Delete all saved conversations?')) return;
+      chats = [];
+      createChatObject();
+      renderHistoryList();
+      renderMessages();
+      toggleDrawer(false);
+    }
+
+    function quickAsk(text) {
+      $('q').value = text;
+      $('f').dispatchEvent(new Event('submit', { cancelable: true }));
+    }
+
+    async function loadOpportunitiesContext() {
+      try {
+        const { data } = await SB
+          .from('opportunities')
+          .select('title,organizer,category,location,funding_type,deadline,description')
+          .eq('is_active', true)
+          .order('created_at', { ascending: false })
+          .limit(40);
+        if (data && data.length) {
+          oppsContext = 'ACTIVE OPPORTUNITIES ON BEGIN:\n' + data.map((o, idx) =>
+            `${idx + 1}. "${o.title}" | Organizer: ${o.organizer || 'N/A'} | Field: ${o.category || 'N/A'} | Location: ${o.location || 'Global'} | Funding: ${o.funding_type || 'N/A'} | Deadline: ${o.deadline || 'Open'} | Details: ${(o.description || '').slice(0, 160)}`
+          ).join('\n');
+        }
+      } catch (_) {}
+    }
+
+    async function invokeAdvisorWithRetry(payload) {
+      let lastError = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const { data, error } = await SB.functions.invoke(FN, { body: payload });
+          if (error) throw error;
+          const answer = data?.answer;
+          if (!answer) throw new Error(data?.error || 'No answer');
+          return answer;
+        } catch (err) {
+          lastError = err;
+          if (attempt === 0) {
+            await new Promise(r => setTimeout(r, 700));
+          }
+        }
+      }
+      throw lastError;
+    }
+
+    $('f').onsubmit = async e => {
+      e.preventDefault();
+      const t = $('q').value.trim();
+      if (!t) return;
+      $('q').value = '';
+
+      const cur = getActive();
+      if (cur.title === 'New conversation') {
+        cur.title = t.slice(0, 36) + (t.length > 36 ? '...' : '');
+      }
+      cur.messages.push({ role: 'user', text: t });
+      cur.updatedAt = Date.now();
+      saveChats();
+      renderHistoryList();
+      renderMessages();
+
+      const waitBubble = document.createElement('div');
+      waitBubble.className = 'max-w-[85%] px-4 py-2.5 rounded-2xl text-sm mr-auto bg-purple-50 dark:bg-slate-800 text-slate-500';
+      waitBubble.textContent = 'Thinking...';
+      $('chat').appendChild(waitBubble);
+      $('chat').scrollTop = $('chat').scrollHeight;
+      $('go').disabled = true;
+
+      const apiMessages = [
+        { role: 'system', content: ADVISOR_SYSTEM_PROMPT + (oppsContext ? '\n\n' + oppsContext : '') },
+        ...cur.messages.slice(-16).map(m => ({
+          role: m.role === 'assistant' ? 'assistant' : 'user',
+          content: m.text
+        }))
+      ];
+
+      try {
+        const a = await invokeAdvisorWithRetry({ messages: apiMessages });
+        cur.messages.push({ role: 'assistant', text: a });
+        cur.updatedAt = Date.now();
+        saveChats();
+      } catch (err) {
+        cur.messages.push({ role: 'assistant', text: 'The advisor is unavailable right now. Please try again in a moment.' });
+        console.error(err);
+      }
+
+      $('go').disabled = false;
+      renderMessages();
+    };
+
+    (async () => {
+      await initShared();
+      loadChats();
+      renderHistoryList();
+      renderMessages();
+      await loadOpportunitiesContext();
+    })();
+  </script>
+</body>
+</html>
