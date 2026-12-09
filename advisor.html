@@ -151,16 +151,20 @@ Quiz & Opportunities Context:
       }).join('');
     }
 
+    // Turns the model's text into clean display text: no stars, hashes, dashes-as-bullets or underscores
     function formatAdvisorText(raw) {
-      const safe = esc(String(raw || ''));
-      const lines = safe.split('\n').map(line => {
-        const trimmed = line.trimStart();
-        const bulletMatch = trimmed.match(/^(\*|-)\s+(.*)$/);
-        const content = bulletMatch ? bulletMatch[2] : line;
-        const formattedInline = content.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-        return bulletMatch ? `\u2022 ${formattedInline}` : formattedInline;
-      });
-      return lines.join('<br>');
+      let t = esc(String(raw || '')).replace(/\r/g, '');
+      t = t.replace(/^\s*([-*_=]\s*){3,}\s*$/gm, '');
+      t = t.replace(/^\s{0,3}#{1,6}\s+(.*)$/gm, '**$1**');
+      t = t.replace(/^\s*[-*+]\s+/gm, '\u2022 ');
+      t = t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      t = t.replace(/__(.+?)__/g, '<strong>$1</strong>');
+      t = t.replace(/(^|[\s(])\*([^*\n]+?)\*(?=[\s).,!?:;]|$)/gm, '$1$2');
+      t = t.replace(/(^|[\s(])_([^_\n]+?)_(?=[\s).,!?:;]|$)/gm, '$1$2');
+      t = t.replace(/`+/g, '');
+      t = t.replace(/\*+/g, '');
+      t = t.replace(/\n{3,}/g, '\n\n').trim();
+      return t.replace(/\n/g, '<br>');
     }
 
     function renderMessages() {
