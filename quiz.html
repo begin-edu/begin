@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
-  <title>Field quiz | Begin</title>
+  <title>Field Match Quiz | Begin</title>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -11,125 +11,244 @@
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#030712] dark:text-slate-50">
   <div id="nav"></div>
-  <main class="max-w-xl mx-auto px-4 py-10">
-    <h1 class="text-3xl font-extrabold">Which field suits you?</h1>
-    <div id="box" class="mt-6"></div>
+  <main class="max-w-xl mx-auto px-4 py-8">
+    <div id="box"></div>
   </main>
   <script>
-    const Q = [
-      ["Which project sounds best?", [
-        ["Build an app or robot", "tech"],
-        ["Run a lab experiment", "science"],
-        ["Design a poster or film", "art"],
-        ["Launch a small business", "business"],
-        ["Debate a new law", "law"]
-      ]],
-      ["Your friends ask you for help with...", [
-        ["Computers and gadgets", "tech"],
-        ["Homework in biology or chemistry", "science"],
-        ["Drawing, music or writing", "art"],
-        ["Planning and money", "business"],
-        ["Arguments and fairness", "law"]
-      ]],
-      ["Pick a weekend activity", [
-        ["Coding challenge", "tech"],
-        ["Science museum", "science"],
-        ["Art workshop", "art"],
-        ["Startup meetup", "business"],
-        ["Mock trial", "law"]
-      ]],
-      ["You enjoy most...", [
-        ["Solving logic problems", "tech"],
-        ["Asking how nature works", "science"],
-        ["Creating something original", "art"],
-        ["Leading a team", "business"],
-        ["Persuading people", "law"]
-      ]],
-      ["A dream headline about you", [
-        ["Teen builds app used by thousands", "tech"],
-        ["Student finds new cure lead", "science"],
-        ["Young artist wins national prize", "art"],
-        ["Teen founder raises funding", "business"],
-        ["Student drafts law reform", "law"]
-      ]],
-      ["Which school subject feels easiest to dive into?", [
-        ["Math, computer science or robotics", "tech"],
-        ["Physics, chemistry or biology", "science"],
-        ["Literature, fine arts or media", "art"],
-        ["Economics or math applications", "business"],
-        ["History, civics or languages", "law"]
-      ]],
-      ["When facing a tough problem, your first move is to...", [
-        ["Break it down into steps or code a fix", "tech"],
-        ["Test hypotheses and look for evidence", "science"],
-        ["Sketch ideas or reimagine the angle", "art"],
-        ["Check resources, impact and people involved", "business"],
-        ["Analyze rules, rights and different sides", "law"]
-      ]],
-      ["Which competition or program excites you most?", [
-        ["Hackathon or robotics olympiad", "tech"],
-        ["Science fair or research camp", "science"],
-        ["Film festival, design award or writing contest", "art"],
-        ["Pitch competition or youth venture program", "business"],
-        ["Model UN or debate tournament", "law"]
-      ]],
-      ["What kind of impact do you want to make?", [
-        ["Build smarter tools that save time", "tech"],
-        ["Advance health, climate or discovery", "science"],
-        ["Move people and shape culture", "art"],
-        ["Create jobs and sustainable growth", "business"],
-        ["Protect rights and improve policy", "law"]
-      ]],
-      ["Pick your ideal working style", [
-        ["Deep focus building systems", "tech"],
-        ["Careful research and testing", "science"],
-        ["Flexible, expressive and creative", "art"],
-        ["Fast-paced, strategic and collaborative", "business"],
-        ["Analytical, structured and vocal", "law"]
-      ]]
-    ];
-    const L = {
-      tech: 'Technology & Engineering',
-      science: 'Science & Medicine',
-      art: 'Arts & Design',
-      business: 'Business & Entrepreneurship',
-      law: 'Law & Politics'
+    // Each field has a label, keywords (used to match your real field names in Begin) and a short profile.
+    const DIMS = {
+      tech:  { label: 'Technology & Computer Science', kw: ['technology', 'computer', 'software', 'cyber'], blurb: 'You like building, automating and solving problems with logic.', explore: ['Hackathons and coding olympiads', 'AI and cybersecurity programs', 'App and open-source projects'] },
+      eng:   { label: 'Engineering & Robotics', kw: ['engineering', 'robotics', 'mechanical'], blurb: 'You enjoy designing things that work in the real world.', explore: ['Robotics leagues and maker competitions', 'Engineering summer schools', 'Design-and-build challenges'] },
+      bio:   { label: 'Biomedical Sciences & Medicine', kw: ['biomedical', 'medicine', 'medical', 'health'], blurb: 'You are drawn to how the body works and how to improve health.', explore: ['Research internships and medical summer programs', 'Biology and brain-science competitions', 'Health volunteering'] },
+      sci:   { label: 'Natural & Environmental Sciences', kw: ['natural', 'environment', 'physics', 'chemistry', 'earth'], blurb: 'You like asking how nature works and testing ideas with evidence.', explore: ['Science olympiads and research camps', 'Climate and sustainability programs', 'Lab-based summer schools'] },
+      math:  { label: 'Mathematics & Data Science', kw: ['mathematics', 'math', 'data', 'statistics'], blurb: 'You see patterns, models and proofs where others see numbers.', explore: ['Math olympiads and modeling contests', 'Data science bootcamps', 'Statistics and analytics projects'] },
+      biz:   { label: 'Business & Entrepreneurship', kw: ['business', 'entrepreneur', 'startup', 'management'], blurb: 'You think in strategy, people and building something from scratch.', explore: ['Pitch and business-case competitions', 'Youth venture programs', 'Leadership and team projects'] },
+      econ:  { label: 'Economics & Finance', kw: ['economics', 'finance', 'financial'], blurb: 'You like understanding how money, markets and decisions shape the world.', explore: ['Economics olympiads and essay contests', 'Investment and trading simulations', 'Policy and markets research'] },
+      law:   { label: 'Law & Politics', kw: ['law', 'politics', 'political', 'government', 'diplomacy'], blurb: 'You are strong at arguing, analyzing rules and weighing every side.', explore: ['Model UN and debate tournaments', 'Mock trial programs', 'Civic leadership and policy forums'] },
+      art:   { label: 'Arts & Design', kw: ['arts', 'design'], blurb: 'You express ideas visually and care how things look and feel.', explore: ['Design awards and portfolio programs', 'Art and creative summer schools', 'Branding and visual projects'] },
+      arch:  { label: 'Architecture & Urban Planning', kw: ['architecture', 'urban'], blurb: 'You imagine spaces and cities and how people live in them.', explore: ['Architecture summer programs', 'Urban design challenges', 'Model-making and drafting workshops'] },
+      media: { label: 'Media, Writing & Communication', kw: ['media', 'journalism', 'writing', 'communication', 'film'], blurb: 'You tell stories and move people with words, sound and video.', explore: ['Film festivals and writing contests', 'Journalism and podcast programs', 'Student media and publishing'] },
+      soc:   { label: 'Social Sciences & Education', kw: ['social', 'education', 'psychology', 'humanities', 'community'], blurb: 'You care about people, society and how communities improve.', explore: ['Community and volunteering programs', 'Psychology and sociology research projects', 'Youth leadership and education initiatives'] }
     };
-    let i = 0, s = {};
+    const KEYS = Object.keys(DIMS);
+
+    // Each option adds weighted points to one or more fields.
+    const Q = [
+      { q: 'Which project would you give up a weekend for?', o: [
+        ['Build an app that people actually use', { tech: 3, eng: 1, biz: 1 }],
+        ['Design and test a device or structure', { eng: 3, arch: 1, math: 1 }],
+        ['Investigate how a disease or the body works', { bio: 3, sci: 2 }],
+        ['Write, film or design something that moves people', { art: 2, media: 3 }]
+      ]},
+      { q: 'In a group project you naturally become the one who...', o: [
+        ['Plans the strategy and pitches the idea', { biz: 3, econ: 1, law: 1 }],
+        ['Digs into the data and finds the pattern', { math: 3, econ: 1, tech: 1, sci: 1 }],
+        ['Makes the final result look and feel great', { art: 3, arch: 1, media: 1 }],
+        ['Makes sure everyone is heard and the rules are fair', { law: 2, soc: 3 }]
+      ]},
+      { q: 'Which headline would you be proudest of?', o: [
+        ['Teen builds a tool used by thousands', { tech: 3, eng: 1 }],
+        ['Student team wins a national science prize', { sci: 3, bio: 1, math: 1 }],
+        ['Young founder raises first funding', { biz: 3, econ: 1 }],
+        ['Student proposal changes a local policy', { law: 2, soc: 3 }]
+      ]},
+      { q: 'Which school subject makes you lose track of time?', o: [
+        ['Computer science, robotics or physics', { tech: 2, eng: 2, sci: 1 }],
+        ['Biology or chemistry', { bio: 3, sci: 2 }],
+        ['Math or economics', { math: 3, econ: 2 }],
+        ['Literature, history or art', { art: 1, media: 2, soc: 2, law: 1 }]
+      ]},
+      { q: 'How do you prefer to solve a hard problem?', o: [
+        ['Break it into logical steps or code', { tech: 3, math: 2 }],
+        ['Form a hypothesis and test it', { sci: 3, bio: 2 }],
+        ['Sketch many ideas and prototype', { arch: 2, art: 2, eng: 2 }],
+        ['Weigh the arguments on every side', { law: 3, soc: 2 }]
+      ]},
+      { q: 'Which competition would you sign up for first?', o: [
+        ['Hackathon or robotics olympiad', { tech: 3, eng: 2 }],
+        ['Science olympiad or research fair', { sci: 3, bio: 1, math: 1 }],
+        ['Pitch or business-case competition', { biz: 3, econ: 2 }],
+        ['Model UN or debate tournament', { law: 3, soc: 2 }]
+      ]},
+      { q: 'Which creative challenge sounds best?', o: [
+        ['Design a building or public space', { arch: 3, art: 1, eng: 1 }],
+        ['Produce a short film or podcast', { media: 3, art: 2 }],
+        ['Create a brand and visual identity', { art: 3, biz: 1, media: 1 }],
+        ['Write an investigative article or story', { media: 2, soc: 2 }]
+      ]},
+      { q: 'What kind of impact do you want to have?', o: [
+        ['Make healthcare and medicine better', { bio: 3, sci: 1 }],
+        ['Create jobs and sustainable growth', { biz: 2, econ: 3 }],
+        ['Protect rights and improve societies', { law: 3, soc: 2 }],
+        ['Build technology that reaches millions', { tech: 3, eng: 1 }],
+        ['Shape cities and how people live', { arch: 3, soc: 1, eng: 1 }]
+      ]},
+      { q: 'Your ideal place to work is...', o: [
+        ['A lab or a clinic', { bio: 2, sci: 3 }],
+        ['A studio or workshop', { art: 2, arch: 2, media: 1, eng: 1 }],
+        ['A fast-moving team or startup', { biz: 3, tech: 1, econ: 1 }],
+        ['A courtroom, newsroom or policy office', { law: 2, media: 1, soc: 2 }]
+      ]},
+      { q: 'Which skill would you most like to master?', o: [
+        ['Programming and building systems', { tech: 3, eng: 1 }],
+        ['Statistics and modeling', { math: 3, econ: 1, sci: 1 }],
+        ['Public speaking and persuasion', { law: 2, biz: 2, soc: 1 }],
+        ['Drawing, design or visual storytelling', { art: 3, media: 1, arch: 1 }]
+      ]},
+      { q: 'You have a free weekend. You pick...', o: [
+        ['A coding challenge or tinkering with electronics', { tech: 2, eng: 3 }],
+        ['A science museum or nature lab visit', { sci: 3, bio: 1 }],
+        ['A startup meetup or an investing simulation', { biz: 2, econ: 3 }],
+        ['A mock trial, debate or community project', { law: 2, soc: 3 }],
+        ['An art, architecture or film workshop', { art: 2, arch: 2, media: 2 }]
+      ]},
+      { q: 'How do you feel about numbers?', o: [
+        ['Love them: patterns, proofs and probabilities', { math: 3, econ: 1, tech: 1 }],
+        ['Useful for experiments and measuring things', { sci: 2, eng: 2, bio: 1 }],
+        ['Useful for budgets and decisions', { biz: 2, econ: 3 }],
+        ['I prefer words and ideas to numbers', { law: 1, media: 2, soc: 2, art: 1 }]
+      ]}
+    ];
+
+    // Highest points a field can earn, used to turn scores into a 0-100 match.
+    const MAX = {};
+    KEYS.forEach(k => { MAX[k] = Q.reduce((a, qq) => a + Math.max(0, ...qq.o.map(o => o[1][k] || 0)), 0); });
+
+    let i = 0, ans = [];
+    let DBNAMES = [], COUNTS = {};
+
+    const dataReady = (async () => {
+      try {
+        const f = await SB.from('fields').select('name');
+        DBNAMES = (f.data || []).map(x => x.name).filter(Boolean);
+        const o = await SB.from('opportunities').select('category').eq('is_active', true);
+        (o.data || []).forEach(x => { const n = norm(x.category); COUNTS[n] = (COUNTS[n] || 0) + 1; });
+      } catch (_) {}
+    })();
+
+    function score(answers) {
+      const raw = {};
+      KEYS.forEach(k => { raw[k] = 0; });
+      answers.forEach((a, qi) => { const w = Q[qi].o[a][1]; for (const k in w) raw[k] += w[k]; });
+      return KEYS.map(k => ({ k, raw: raw[k], pct: Math.round((raw[k] / MAX[k]) * 100) }))
+        .sort((a, b) => b.pct - a.pct || b.raw - a.raw);
+    }
+
+    function tier(p) {
+      if (p >= 80) return 'Exceptional match';
+      if (p >= 60) return 'Strong match';
+      if (p >= 40) return 'Good match';
+      if (p >= 20) return 'Some interest';
+      return 'Low match';
+    }
+
+    function matchName(k) {
+      let best = null, len = 0;
+      DBNAMES.forEach(n => DIMS[k].kw.forEach(w => {
+        if (new RegExp('\\b' + w, 'i').test(n) && w.length > len) { best = n; len = w.length; }
+      }));
+      return best;
+    }
+
+    const bar = p => `<div class="h-2 rounded-full bg-purple-100 dark:bg-purple-950 overflow-hidden"><div class="h-full rounded-full bg-purple-600" style="width:${p}%"></div></div>`;
+
+    function pick(a) {
+      ans[i] = a;
+      i++;
+      show();
+    }
+    function back() {
+      if (i > 0) { i--; show(); }
+    }
+    function restart() {
+      i = 0; ans = [];
+      show();
+    }
+
+    async function showResults() {
+      await dataReady;
+      const rank = score(ans);
+      const top = rank[0];
+      const t = DIMS[top.k];
+      const topName = matchName(top.k);
+      const cnt = topName ? (COUNTS[norm(topName)] || 0) : 0;
+      const link = topName ? 'opportunities.html?c=' + encodeURIComponent(topName) : 'opportunities.html';
+      const second = rank[1];
+
+      const topCards = rank.slice(0, 3).map((r, idx) => {
+        const d = DIMS[r.k];
+        const nm = matchName(r.k);
+        const c = nm ? (COUNTS[norm(nm)] || 0) : null;
+        return `<div class="p-4 rounded-2xl border border-purple-200 dark:border-purple-900/50 bg-white dark:bg-slate-900/70">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-[11px] uppercase tracking-widest text-slate-500 dark:text-slate-400">#${idx + 1} ${tier(r.pct)}</p>
+              <p class="font-bold mt-0.5">${d.label}</p>
+            </div>
+            <p class="text-2xl font-extrabold text-purple-600 dark:text-purple-400">${r.pct}%</p>
+          </div>
+          <div class="mt-3">${bar(r.pct)}</div>
+          ${c !== null ? `<p class="mt-2 text-xs text-slate-500 dark:text-slate-400">${c} active ${c === 1 ? 'opportunity' : 'opportunities'} on Begin</p>` : ''}
+        </div>`;
+      }).join('');
+
+      const allRows = rank.map(r => `<div class="py-2">
+          <div class="flex justify-between text-sm"><span>${DIMS[r.k].label}</span><span class="font-semibold">${r.pct}%</span></div>
+          <div class="mt-1.5">${bar(r.pct)}</div>
+        </div>`).join('');
+
+      $('box').innerHTML = `
+        <div class="p-6 rounded-3xl bg-gradient-to-br from-purple-700 to-indigo-700 text-white shadow-xl">
+          <p class="text-xs uppercase tracking-[.25em] text-purple-200">Your best match</p>
+          <h1 class="mt-2 text-3xl font-extrabold leading-tight">${t.label}</h1>
+          <p class="mt-3 text-5xl font-black">${top.pct}%</p>
+          <p class="text-sm text-purple-100">${tier(top.pct)}${second ? ' | Strong secondary interest: ' + DIMS[second.k].label : ''}</p>
+          <p class="mt-4 text-sm text-purple-50">${t.blurb}</p>
+        </div>
+
+        <h2 class="mt-8 text-lg font-bold">Your top 3 fields</h2>
+        <div class="mt-3 space-y-3">${topCards}</div>
+
+        <h2 class="mt-8 text-lg font-bold">What to explore first</h2>
+        <ul class="mt-3 space-y-2 text-sm">${t.explore.map(x => `<li class="flex gap-2"><span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-purple-600 shrink-0"></span><span>${x}</span></li>`).join('')}</ul>
+
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a href="${link}" class="bg-purple-600 hover:bg-purple-500 text-white font-semibold py-3 px-6 rounded-xl transition">See ${cnt ? cnt + ' ' : ''}opportunities</a>
+          <a href="advisor.html" class="border border-purple-300 dark:border-purple-800 font-semibold py-3 px-6 rounded-xl">Ask the AI advisor</a>
+        </div>
+
+        <h2 class="mt-10 text-lg font-bold">All ${rank.length} fields ranked</h2>
+        <div class="mt-2 divide-y divide-purple-100 dark:divide-purple-950/70">${allRows}</div>
+
+        <p class="mt-8 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">This quiz reflects your current interests and is a starting point, not a verdict. Interests change, so try a few fields before you decide.</p>
+        <button onclick="restart()" class="mt-4 text-sm font-medium text-purple-600 dark:text-purple-400 hover:underline">Retake the quiz</button>`;
+      window.scrollTo(0, 0);
+    }
+
     function show() {
       const b = $('box');
-      if (i >= Q.length) {
-        const sorted = Object.entries(s).sort((a, b) => b[1] - a[1]);
-        const k = sorted[0]?.[0] || 'tech';
-        b.innerHTML = `
-          <div class="p-6 rounded-2xl border border-purple-200 dark:border-purple-900/50 bg-white dark:bg-slate-900/80">
-            <p class="text-xs uppercase tracking-wider text-purple-600 dark:text-purple-400 font-bold">Your top match (${Q.length} questions)</p>
-            <h2 class="text-2xl font-extrabold mt-1">${L[k]}</h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">Score: ${sorted[0]?.[1] || 0} / ${Q.length} answers aligned with this field.</p>
-            <a href="opportunities.html?c=${k}" class="inline-block mt-5 bg-purple-600 hover:bg-purple-500 text-white font-semibold py-3 px-6 rounded-xl transition">See opportunities</a>
-            <button onclick="i=0;s={};show()" class="block mt-4 text-sm font-medium text-purple-600 dark:text-purple-400 hover:underline">Retake the quiz</button>
-          </div>`;
-        return;
-      }
+      if (i >= Q.length) { showResults(); return; }
       const pct = Math.round((i / Q.length) * 100);
+      const letters = ['A', 'B', 'C', 'D', 'E'];
       b.innerHTML = `
-        <div class="mb-4">
-          <div class="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-1.5">
-            <span>Question ${i + 1} of ${Q.length}</span>
-            <span>${pct}%</span>
-          </div>
-          <div class="w-full h-2 rounded-full bg-purple-100 dark:bg-purple-950 overflow-hidden">
-            <div class="h-full bg-purple-600 transition-all duration-300" style="width:${pct}%"></div>
-          </div>
+        <p class="text-xs uppercase tracking-[.25em] text-purple-600 dark:text-purple-400 font-bold">Field match quiz</p>
+        <h1 class="mt-1 text-2xl font-extrabold">Find the fields that fit you</h1>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">${Q.length} questions, about 2 minutes. Pick the option closest to you.</p>
+        <div class="mt-6">
+          <div class="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-1.5"><span>Question ${i + 1} of ${Q.length}</span><span>${pct}%</span></div>
+          <div class="h-2 rounded-full bg-purple-100 dark:bg-purple-950 overflow-hidden"><div class="h-full bg-purple-600 transition-all duration-300" style="width:${pct}%"></div></div>
         </div>
-        <h2 class="text-xl font-bold my-3">${Q[i][0]}</h2>` +
-        Q[i][1].map(([t, k]) => `<button data-k="${k}" class="opt w-full text-left mb-2.5 p-4 rounded-xl border border-purple-200 dark:border-purple-900/50 bg-white dark:bg-slate-900 hover:bg-purple-50 dark:hover:bg-purple-950/50 hover:border-purple-500 transition font-medium">${t}</button>`).join('');
-      document.querySelectorAll('.opt').forEach(x => x.onclick = () => {
-        s[x.dataset.k] = (s[x.dataset.k] || 0) + 1;
-        i++;
-        show();
-      });
+        <h2 class="mt-6 text-xl font-bold">${Q[i].q}</h2>
+        <div class="mt-4 space-y-2.5">${Q[i].o.map((o, idx) => `
+          <button data-a="${idx}" class="opt w-full text-left p-4 rounded-xl border ${ans[i] === idx ? 'border-purple-500 bg-purple-50 dark:bg-purple-950/60' : 'border-purple-200 dark:border-purple-900/50 bg-white dark:bg-slate-900'} hover:border-purple-500 transition flex gap-3 items-start">
+            <span class="shrink-0 w-6 h-6 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 text-xs font-bold flex items-center justify-center">${letters[idx]}</span>
+            <span class="font-medium">${o[0]}</span>
+          </button>`).join('')}
+        </div>
+        ${i > 0 ? '<button onclick="back()" class="mt-5 text-sm font-medium text-slate-500 dark:text-slate-400 hover:underline">&larr; Previous question</button>' : ''}`;
+      document.querySelectorAll('.opt').forEach(x => x.onclick = () => pick(Number(x.dataset.a)));
     }
+
     show();
     initShared();
   </script>
