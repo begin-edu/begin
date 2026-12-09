@@ -197,7 +197,11 @@ Quiz & Opportunities Context:
 
     function quickAsk(text) {
       $('q').value = text;
-      $('f').dispatchEvent(new Event('submit', { cancelable: true }));
+      if (typeof $('f').requestSubmit === 'function') {
+        $('f').requestSubmit();
+      } else {
+        $('f').dispatchEvent(new Event('submit', { cancelable: true }));
+      }
     }
 
     async function loadQuizContext() {
@@ -239,23 +243,46 @@ Quiz & Opportunities Context:
       } catch (_) {}
     }
 
+    async function extractErrorMessage(err, data) {
+      if (data?.error) return String(data.error);
+      if (err?.context && typeof err.context.json === 'function') {
+        try {
+          const body = await err.context.clone().json();
+          if (body?.error) return String(body.error);
+          if (body?.message) return String(body.message);
+        } catch (_) {}
+      }
+      if (err?.context && typeof err.context.text === 'function') {
+        try {
+          const txt = await err.context.clone().text();
+          if (txt) return txt.slice(0, 240);
+        } catch (_) {}
+      }
+      return err?.message || 'Unknown error';
+    }
+
     async function invokeAdvisorWithRetry(payload) {
-      let lastError = null;
+      let lastErrorMsg = '';
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           const { data, error } = await SB.functions.invoke(FN, { body: payload });
-          if (error) throw error;
+          if (error) {
+            const detail = await extractErrorMessage(error, data);
+            throw new Error(detail);
+          }
           const answer = data?.answer ?? data?.reply ?? data?.message;
-          if (!answer) throw new Error(data?.error || 'No answer');
+          if (!answer) {
+            throw new Error(data?.error || 'Empty response from advisor');
+          }
           return answer;
         } catch (err) {
-          lastError = err;
+          lastErrorMsg = err?.message || 'Request failed';
           if (attempt === 0) {
             await new Promise(r => setTimeout(r, 700));
           }
         }
       }
-      throw lastError;
+      throw new Error(lastErrorMsg || 'The advisor is unavailable right now.');
     }
 
     $('f').onsubmit = async e => {
@@ -299,7 +326,10 @@ Quiz & Opportunities Context:
         cur.updatedAt = Date.now();
         saveChats();
       } catch (err) {
-        cur.messages.push({ role: 'assistant', text: 'The advisor is unavailable right now. Please try again in a moment.' });
+        cur.messages.push({
+          role: 'assistant',
+          text: `Advisor error: ${err?.message || 'The advisor is unavailable right now. Please try again in a moment.'}`
+        });
         console.error(err);
       }
 
