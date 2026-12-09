@@ -54,9 +54,9 @@
   </main>
 
   <script>
-    const FN = 'quick-responder';
+    const FN = 'advisor';
     const STORAGE_KEY = 'begin_advisor_chats_v2';
-    const WELCOME = 'Hi! I am the Begin AI Advisor. Share your grade, interests, or goals, and I can help you with scholarships, academic exams (SAT, ACT, IELTS, TOEFL, AP), application strategy, and opportunities listed on Begin.';
+    const WELCOME = 'Hi! I am the Begin AI Advisor. I use your "My plan" profile and deadlines when available, and I can help you with scholarships, academic exams (SAT, ACT, IELTS, TOEFL, AP), application strategy, and opportunities listed on Begin.';
 
     const ADVISOR_SYSTEM_PROMPT = `You are the AI Academic & Opportunities Advisor for Begin, a platform helping students discover scholarships, competitions, summer programs, volunteering, and academic pathways.
 
@@ -249,11 +249,13 @@ Guidelines:
       renderMessages();
     };
 
-    loadChats();
-    renderHistoryList();
-    renderMessages();
-    loadOpportunitiesContext();
-    initShared();
+    (async () => {
+      await initShared();
+      loadChats();
+      renderHistoryList();
+      renderMessages();
+      await loadOpportunitiesContext();
+    })();
   </script>
 </body>
 </html>
