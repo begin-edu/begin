@@ -55,6 +55,7 @@
 
   <script>
     const FN = 'advisor';
+    const SUPABASE_PROJECT_URL = 'https://vhgdiwrnvjfxplhcdulw.supabase.co';
     const STORAGE_KEY = 'begin_advisor_chats_v2';
     const QUIZ_STORAGE_KEY = 'begin_latest_quiz_result_v1';
     const WELCOME = 'Hi! I am the Begin AI Advisor. I use your "Planner" profile, deadlines, and Field Match Quiz results when available, and I can help you with education, career pathways, academic exams (SAT, ACT, IELTS, TOEFL, AP), scholarships, and activities on Begin.';
@@ -243,33 +244,67 @@ Quiz & Opportunities Context:
       } catch (_) {}
     }
 
-    async function extractErrorMessage(err, data) {
-      if (data?.error) return String(data.error);
-      if (err?.context && typeof err.context.json === 'function') {
-        try {
-          const body = await err.context.clone().json();
-          if (body?.error) return String(body.error);
-          if (body?.message) return String(body.message);
-        } catch (_) {}
+    function getSupabaseKey() {
+      return (
+        window.SUPABASE_ANON_KEY ||
+        window.ANON_KEY ||
+        SB?.supabaseKey ||
+        SB?.auth?.headers?.apikey ||
+        ''
+      );
+    }
+
+    async function invokeDirectFunction(fnName, payload) {
+      const baseUrl = (SB?.supabaseUrl || SUPABASE_PROJECT_URL).replace(/\/+$/, '');
+      const anonKey = getSupabaseKey();
+
+      let accessToken = anonKey;
+      try {
+        const { data: { session } } = await SB.auth.getSession();
+        if (session?.access_token) {
+          accessToken = session.access_token;
+        }
+      } catch (_) {}
+
+      const headers = {
+        'Content-Type': 'application/json'
+      };
+      if (anonKey) {
+        headers['apikey'] = anonKey;
       }
-      if (err?.context && typeof err.context.text === 'function') {
-        try {
-          const txt = await err.context.clone().text();
-          if (txt) return txt.slice(0, 240);
-        } catch (_) {}
+      if (accessToken) {
+        headers['Authorization'] = `Bearer ${accessToken}`;
       }
-      return err?.message || 'Unknown error';
+
+      const res = await fetch(`${baseUrl}/functions/v1/${fnName}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload)
+      });
+
+      const rawText = await res.text();
+      let parsed = null;
+      try {
+        parsed = rawText ? JSON.parse(rawText) : null;
+      } catch (_) {}
+
+      if (!res.ok) {
+        const errMsg =
+          parsed?.error ||
+          parsed?.message ||
+          rawText?.slice(0, 240) ||
+          `HTTP ${res.status}`;
+        throw new Error(errMsg);
+      }
+
+      return parsed;
     }
 
     async function invokeAdvisorWithRetry(payload) {
       let lastErrorMsg = '';
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          const { data, error } = await SB.functions.invoke(FN, { body: payload });
-          if (error) {
-            const detail = await extractErrorMessage(error, data);
-            throw new Error(detail);
-          }
+          const data = await invokeDirectFunction(FN, payload);
           const answer = data?.answer ?? data?.reply ?? data?.message;
           if (!answer) {
             throw new Error(data?.error || 'Empty response from advisor');
