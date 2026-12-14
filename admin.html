@@ -1,352 +1,324 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
-  <title>Dashboard | Begin</title>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>tailwind.config={darkMode:["selector","[data-theme=\"dark\"]"]}</script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="shared.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Begin Admin · Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f2f4f6; --surface: #ffffff; --ink: #14202b; --muted: #5b6b78;
+    --line: #dde3e8; --accent: #0f766e; --accent2: #c2410c; --danger: #b42318;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1419; --surface: #151d24; --ink: #e6edf2; --muted: #8fa0ad;
+      --line: #25313b; --accent: #2dd4bf; --accent2: #fb923c; --danger: #f97066;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.5; -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { font-size: 1.5rem; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: 1rem; font-weight: 700; margin: 0 0 12px; }
+  .muted { color: var(--muted); font-size: 0.875rem; }
+  .controls { display: flex; gap: 8px; align-items: center; }
+  select, button, input {
+    font: inherit; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px;
+  }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { button.primary { color: #06201c; } }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); padding: 0; overflow: hidden; margin-bottom: 16px; }
+  .kpi { padding: 16px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; }
+  .kpi .num { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  .kpi .label { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+
+  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 820px) { .grid.two { grid-template-columns: 1fr 1fr; } .span2 { grid-column: span 2; } }
+  .chart-box { position: relative; height: 280px; }
+  .chart-box.tall { height: 340px; }
+
+  ul.q { list-style: none; margin: 0; padding: 0; }
+  ul.q li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  ul.q li:last-child { border-bottom: 0; }
+  ul.q .when { color: var(--muted); font-size: 0.8rem; }
+
+  .notice { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; font-size: 0.9rem; }
+  .notice.warn { border-color: var(--accent2); }
+  .hidden { display: none !important; }
+
+  #login { max-width: 380px; margin: 12vh auto 0; }
+  #login form { display: grid; gap: 12px; }
+  #login label { display: grid; gap: 4px; font-weight: 500; font-size: 0.9rem; }
+  .error { color: var(--danger); font-size: 0.9rem; min-height: 1.2em; }
+</style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#030712] dark:text-slate-50">
-  <div id="nav"></div>
-  <main class="max-w-6xl mx-auto px-4 py-8">
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+<body>
+<div class="wrap">
+
+  <!-- Sign in -->
+  <section id="login" class="panel hidden">
+    <h1>Begin Admin</h1>
+    <p class="muted">Sign in with your admin account to see student activity.</p>
+    <form id="loginForm">
+      <label>Email <input id="email" type="email" autocomplete="username" required></label>
+      <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+      <div id="loginError" class="error" role="alert"></div>
+      <button class="primary" type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <!-- Dashboard -->
+  <main id="dash" class="hidden">
+    <header class="top">
       <div>
-        <h1 class="text-3xl font-extrabold">Dashboard</h1>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Manage platform metrics, students, submissions, fields, and opportunities</p>
+        <h1>Student activity</h1>
+        <div class="muted" id="rangeNote">Loading…</div>
       </div>
-      <span id="roleBadge" class="hidden text-xs font-semibold px-3 py-1.5 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-800"></span>
-    </div>
+      <div class="controls">
+        <select id="range" aria-label="Date range">
+          <option value="7">Last 7 days</option>
+          <option value="30" selected>Last 30 days</option>
+          <option value="90">Last 90 days</option>
+        </select>
+        <button id="refresh" type="button">Refresh</button>
+        <button id="signout" type="button">Sign out</button>
+      </div>
+    </header>
 
-    <p id="no" class="hidden mt-4 text-red-500">Sign in with an admin or editor account to use this page.</p>
-    <div id="app" class="hidden mt-5">
-      <div id="tabs" class="flex gap-2 overflow-x-auto pb-2 mb-6 border-b border-purple-200 dark:border-purple-900/40"></div>
+    <div id="notice" class="notice warn hidden"></div>
 
-      <section id="t-overview"></section>
+    <section class="panel kpis" aria-label="Key numbers">
+      <div class="kpi"><div class="num" id="kVisitors">–</div><div class="label">Unique visitors</div></div>
+      <div class="kpi"><div class="num" id="kViews">–</div><div class="label">Opportunity views</div></div>
+      <div class="kpi"><div class="num" id="kApply">–</div><div class="label">Apply clicks</div></div>
+      <div class="kpi"><div class="num" id="kSaves">–</div><div class="label">Saves</div></div>
+      <div class="kpi"><div class="num" id="kRate">–</div><div class="label">Apply rate (clicks per view)</div></div>
+    </section>
 
-      <section id="t-students" class="hidden">
-        <input id="studentSearch" type="search" placeholder="Search students..." oninput="renderStudentsTable()" class="mb-4 w-full sm:w-80 bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-2.5 text-sm">
-        <div id="studentsBox"></div>
+    <div class="grid two">
+      <section class="panel span2">
+        <h2>Daily unique visitors</h2>
+        <div class="chart-box"><canvas id="cDaily"></canvas></div>
       </section>
 
-      <section id="t-subs" class="hidden"></section>
+      <section class="panel span2">
+        <h2>Most viewed opportunities</h2>
+        <div class="chart-box tall"><canvas id="cTop"></canvas></div>
+      </section>
 
-      <section id="t-opps" class="hidden">
-        <div class="p-5 rounded-2xl border border-purple-200 dark:border-purple-900/40 bg-white dark:bg-slate-900/60 mb-6">
-          <h2 class="text-lg font-bold mb-1">Manage Fields</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Add or remove fields used across opportunities and filters</p>
-          <form id="fieldForm" class="flex flex-wrap gap-2">
-            <input id="newFieldInput" required maxlength="60" placeholder="New field name (e.g. Medicine, Engineering, Law...)" class="flex-1 min-w-[200px] bg-slate-50 dark:bg-slate-950 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-2.5 text-sm">
-            <button class="bg-purple-600 hover:bg-purple-500 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition">+ Add field</button>
-          </form>
-          <p id="fieldMsg" class="mt-2 text-xs"></p>
-          <div id="fieldsChips" class="flex flex-wrap gap-2 mt-4"></div>
-        </div>
+      <section class="panel">
+        <h2>What students do</h2>
+        <div class="chart-box"><canvas id="cTypes"></canvas></div>
+      </section>
 
-        <div class="p-5 rounded-2xl border border-purple-200 dark:border-purple-900/40 bg-white dark:bg-slate-900/60 mb-8">
-          <h2 class="text-lg font-bold mb-4">Publish new opportunity</h2>
-          <form id="f" class="grid sm:grid-cols-2 gap-3">
-            <input id="title" required placeholder="Title" class="w-full bg-slate-50 dark:bg-slate-950 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm">
-            <input id="org" required placeholder="Organizer" class="w-full bg-slate-50 dark:bg-slate-950 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm">
-            <select id="cat" required class="w-full bg-slate-50 dark:bg-slate-950 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm"><option value="">Field</option></select>
-            <input id="loc" placeholder="Location (e.g. Remote, Global, US)" class="w-full bg-slate-50 dark:bg-slate-950 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm">
-            <input id="fund" placeholder="Funding (e.g. Fully funded)" class="w-full bg-slate-50 dark:bg-slate-950 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm">
-            <input id="dl" type="date" class="w-full bg-slate-50 dark:bg-slate-950 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm">
-            <input id="link" type="url" required placeholder="Application link (https://...)" class="sm:col-span-2 w-full bg-slate-50 dark:bg-slate-950 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm">
-            <textarea id="desc" required rows="3" placeholder="Description" class="sm:col-span-2 w-full bg-slate-50 dark:bg-slate-950 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-3 text-sm"></textarea>
-            <button class="sm:col-span-2 bg-purple-600 hover:bg-purple-500 text-white font-semibold py-3 rounded-xl transition">Publish opportunity</button>
-          </form>
-          <p id="m" class="mt-3 text-sm"></p>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 class="text-lg font-bold">Existing opportunities</h2>
-          <input id="oppSearch" type="search" placeholder="Filter by title or field..." oninput="renderOppsList()" class="w-full sm:w-72 bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-900/50 rounded-xl px-4 py-2 text-sm">
-        </div>
-        <div id="oppList"></div>
+      <section class="panel">
+        <h2>Latest questions to the AI advisor</h2>
+        <ul class="q" id="questions"></ul>
       </section>
     </div>
   </main>
+</div>
 
-  <script>
-    let ROLE, PROFILES = [], SUBS = [], OPPS = [], FIELDS = [], ENG = {}, FROM = null;
-    const TABS = [['overview', 'Overview'], ['students', 'Students'], ['subs', 'Submissions'], ['opps', 'Opportunities & Fields']];
-    const BOX = 'p-4 rounded-2xl border border-purple-200 dark:border-purple-900/40 bg-white dark:bg-slate-900/60';
-    const BTN = 'act text-xs font-medium px-3 py-1.5 rounded-lg border border-purple-300 dark:border-purple-800 hover:bg-purple-50 dark:hover:bg-purple-950/50 transition';
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  // ====== Fill these in (the anon key is public by design; RLS protects the data) ======
+  const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+  const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+  // ======================================================================================
 
-    function tab(k) {
-      TABS.forEach(([t]) => $('t-' + t).classList.toggle('hidden', t !== k));
-      document.querySelectorAll('.tb').forEach(b => b.className = 'tb whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium border transition ' + (b.dataset.k === k ? 'bg-purple-600 text-white border-purple-600' : 'border-purple-200 dark:border-purple-900/50 hover:border-purple-400'));
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const $ = (id) => document.getElementById(id);
+  const MAX_ROWS = 10000;
+  const charts = {};
+
+  const TYPE_LABELS = {
+    page_view: 'Page views', opportunity_view: 'Opportunity views', apply_click: 'Apply clicks',
+    save: 'Saves', unsave: 'Unsaves', search: 'Searches', filter: 'Filters used',
+    advisor_question: 'Advisor questions', submission: 'Opportunity submissions'
+  };
+
+  function show(view) {
+    $('login').classList.toggle('hidden', view !== 'login');
+    $('dash').classList.toggle('hidden', view !== 'dash');
+  }
+
+  async function init() {
+    const { data } = await sb.auth.getSession();
+    if (data.session) { show('dash'); load(); } else { show('login'); }
+  }
+
+  $('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('loginError').textContent = '';
+    const { error } = await sb.auth.signInWithPassword({ email: $('email').value, password: $('password').value });
+    if (error) { $('loginError').textContent = 'Could not sign in. Check your email and password.'; return; }
+    $('password').value = '';
+    show('dash'); load();
+  });
+  $('signout').addEventListener('click', async () => { await sb.auth.signOut(); show('login'); });
+  $('refresh').addEventListener('click', load);
+  $('range').addEventListener('change', load);
+
+  async function fetchEvents(days) {
+    const since = new Date(Date.now() - days * 864e5).toISOString();
+    const size = 1000;
+    let rows = [];
+    for (let from = 0; rows.length < MAX_ROWS; from += size) {
+      const { data, error } = await sb.from('events')
+        .select('created_at,session_id,user_id,event_type,opportunity_id,metadata')
+        .gte('created_at', since)
+        .order('created_at', { ascending: false })
+        .range(from, from + size - 1);
+      if (error) throw error;
+      rows = rows.concat(data);
+      if (data.length < size) break;
     }
+    return rows;
+  }
 
-    const cnt = async (t, col) => {
-      let q = SB.from(t).select('*', { count: 'exact', head: true });
-      if (col) q = q.eq(col, true);
-      const { count, error } = await q;
-      return error ? 'n/a' : count;
-    };
+  async function fetchTitles() {
+    const { data, error } = await sb.from('opportunities').select('id,title');
+    if (error || !data) return {};
+    return Object.fromEntries(data.map((o) => [String(o.id), o.title]));
+  }
 
-    const card = (l, v) => `<div class="${BOX}"><p class="text-xs text-slate-500 dark:text-slate-400">${l}</p><p class="text-2xl font-extrabold mt-1">${v}</p></div>`;
-    const skey = () => Object.keys(PROFILES[0] || {}).find(k => /streak/i.test(k));
-    const nkey = () => Object.keys(PROFILES[0] || {}).find(k => /name|email/i.test(k));
-    const fmt = (k, v) => v == null ? '-' : (/_at$|date/i.test(k) && !isNaN(Date.parse(v))) ? new Date(v).toLocaleDateString() : typeof v === 'object' ? JSON.stringify(v) : String(v);
-
-    async function loadFields() {
-      const { data, error } = await SB.from('fields').select('*').order('name');
-      if (error) {
-        $('fieldMsg').className = 'mt-2 text-xs text-red-500';
-        $('fieldMsg').textContent = error.message;
-        return;
+  async function load() {
+    const days = Number($('range').value);
+    const notice = $('notice');
+    notice.classList.add('hidden');
+    $('rangeNote').textContent = 'Loading…';
+    try {
+      const [rows, titles] = await Promise.all([fetchEvents(days), fetchTitles()]);
+      render(rows, titles, days);
+      $('rangeNote').textContent = `Last ${days} days · ${rows.length.toLocaleString()} events`;
+      if (rows.length === 0) {
+        notice.textContent = 'No events yet. If students have been using the site, check that this account has the admin role and that visitors accepted cookies.';
+        notice.classList.remove('hidden');
+      } else if (rows.length >= MAX_ROWS) {
+        notice.textContent = `Showing the latest ${MAX_ROWS.toLocaleString()} events. Choose a shorter range for exact numbers.`;
+        notice.classList.remove('hidden');
       }
-      FIELDS = data || [];
-      $('cat').innerHTML = '<option value="">Field</option>' + FIELDS.map(x => `<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('');
-      $('fieldsChips').innerHTML = FIELDS.length
-        ? FIELDS.map(x => `
-            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-200 border border-purple-300 dark:border-purple-800">
-              ${esc(x.name)}
-              ${ROLE === 'admin' ? `<button type="button" data-a="delfield" data-name="${esc(x.name)}" class="act text-red-500 hover:text-red-400 font-bold">&times;</button>` : ''}
-            </span>`).join('')
-        : '<span class="text-xs text-slate-500">No fields added yet.</span>';
+    } catch (err) {
+      $('rangeNote').textContent = '';
+      notice.textContent = 'Could not load data: ' + (err.message || 'unknown error');
+      notice.classList.remove('hidden');
     }
+  }
 
-    $('fieldForm').onsubmit = async e => {
-      e.preventDefault();
-      const name = $('newFieldInput').value.trim();
-      if (!name) return;
-      const msg = $('fieldMsg');
-      const { error } = await SB.from('fields').insert([{ name }]);
-      if (error) {
-        msg.className = 'mt-2 text-xs text-red-500';
-        msg.textContent = error.message;
-        return;
-      }
-      msg.className = 'mt-2 text-xs text-emerald-500 font-medium';
-      msg.textContent = `Field "${name}" added.`;
-      $('newFieldInput').value = '';
-      await loadFields();
-    };
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const short = (s, n = 34) => (s && s.length > n ? s.slice(0, n - 1) + '…' : s);
 
-    function renderStudentsTable() {
-      const box = $('studentsBox');
-      if (ROLE !== 'admin') {
-        box.innerHTML = `<div class="${BOX} text-slate-500 text-sm">Students are visible to admins only.</div>`;
-        return;
-      }
-      if (!PROFILES.length) {
-        box.innerHTML = `<div class="${BOX} text-slate-500 text-sm">No students yet.</div>`;
-        return;
-      }
-      const q = ($('studentSearch')?.value || '').trim().toLowerCase();
-      const filtered = q ? PROFILES.filter(p => JSON.stringify(p).toLowerCase().includes(q)) : PROFILES;
-      const sk = skey();
-      const cols = Object.keys(PROFILES[0]).filter(k => !/^(id|user_id|avatar.*)$/i.test(k)).slice(0, 6);
-      box.innerHTML = `
-        <p class="text-xs text-slate-500 mb-3">${filtered.length} of ${PROFILES.length} students${sk ? ' · sorted by ' + esc(sk) : ''}</p>
-        <div class="overflow-x-auto rounded-2xl border border-purple-200 dark:border-purple-900/40 bg-white dark:bg-slate-900/60">
-          <table class="w-full text-sm">
-            <thead class="bg-purple-50/70 dark:bg-purple-950/40">
-              <tr>${cols.map(c => `<th class="text-left p-3 font-semibold">${esc(c)}</th>`).join('')}<th class="text-left p-3 font-semibold">Activity</th></tr>
-            </thead>
-            <tbody>${filtered.map(p => `<tr class="border-t border-purple-200/60 dark:border-purple-900/30">${cols.map(c => `<td class="p-3">${esc(fmt(c, p[c]))}</td>`).join('')}<td class="p-3 font-semibold text-purple-600 dark:text-purple-400">${ENG[p.user_id || p.id] || 0}</td></tr>`).join('')}</tbody>
-          </table>
-        </div>`;
-    }
+  function draw(id, config) {
+    if (charts[id]) charts[id].destroy();
+    charts[id] = new Chart($(id), config);
+  }
 
-    async function loadStudents() {
-      if (ROLE !== 'admin') {
-        renderStudentsTable();
-        return;
-      }
-      const { data, error } = await SB.from('student_profiles').select('*').limit(500);
-      if (error) {
-        $('studentsBox').innerHTML = `<p class="text-red-500">${esc(error.message)}</p>`;
-        return;
-      }
-      PROFILES = data || [];
-      ENG = {};
-      for (const t of ['saved_opportunities', 'student_applications', 'advisor_requests', 'ai_research_logs']) {
-        const r = await SB.from(t).select('*').limit(2000);
-        (r.data || []).forEach(x => {
-          const u = x.user_id || x.student_id;
-          if (u) ENG[u] = (ENG[u] || 0) + 1;
-        });
-      }
-      const sk = skey();
-      if (sk) PROFILES.sort((a, b) => (b[sk] || 0) - (a[sk] || 0));
-      renderStudentsTable();
-    }
-
-    async function loadSubs() {
-      const { data, error } = await SB.from('submissions').select('*').order('created_at', { ascending: false });
-      SUBS = data || [];
-      $('t-subs').innerHTML = error
-        ? `<p class="text-red-500">${esc(error.message)}</p>`
-        : SUBS.length
-          ? SUBS.map(s => `
-              <div class="${BOX} mb-3">
-                <div class="flex items-start justify-between gap-2">
-                  <p class="font-bold text-base">${esc(s.opportunity_title)}</p>
-                  <span class="text-xs px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">Pending</span>
-                </div>
-                <a href="${esc(safeUrl(s.opportunity_url))}" target="_blank" rel="noopener noreferrer" class="text-xs text-purple-600 dark:text-purple-400 break-all hover:underline">${esc(s.opportunity_url)}</a>
-                <p class="text-xs text-slate-500 mt-1.5">Submitted by: ${esc(s.submitter_name)} · ${esc(s.social_contact)}</p>
-                <div class="mt-3 flex gap-2">
-                  <button data-a="review" data-id="${s.id}" class="act text-xs font-semibold px-3.5 py-1.5 rounded-lg bg-purple-600 text-white hover:bg-purple-500 transition">Review &amp; publish</button>
-                  <button data-a="delsub" data-id="${s.id}" class="${BTN} text-red-500 border-red-200 dark:border-red-900/50">Delete</button>
-                </div>
-              </div>`).join('')
-          : `<div class="${BOX} text-slate-500 text-sm">No submissions waiting.</div>`;
-    }
-
-    function renderOppsList() {
-      const q = ($('oppSearch')?.value || '').trim().toLowerCase();
-      const list = q ? OPPS.filter(o => (o.title + ' ' + o.organizer + ' ' + o.category).toLowerCase().includes(q)) : OPPS;
-      $('oppList').innerHTML = list.length
-        ? list.map(o => `
-            <div class="${BOX} mb-3 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div class="flex items-center gap-2">
-                  <p class="font-bold">${esc(o.title)}</p>
-                  <span class="text-xs px-2 py-0.5 rounded-full ${o.is_active ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300'}">${o.is_active ? 'Active' : 'Hidden'}</span>
-                </div>
-                <p class="text-xs text-slate-500 mt-1">${esc(o.organizer)} · ${esc(o.category)}${o.deadline ? ' · Deadline: ' + esc(o.deadline) : ''}</p>
-              </div>
-              <div class="flex gap-2">
-                <button data-a="toggle" data-id="${o.id}" data-v="${o.is_active}" class="${BTN}">${o.is_active ? 'Hide' : 'Show'}</button>
-                ${ROLE === 'admin' ? `<button data-a="delopp" data-id="${o.id}" class="${BTN} text-red-500 border-red-200 dark:border-red-900/50">Delete</button>` : ''}
-              </div>
-            </div>`).join('')
-        : `<div class="${BOX} text-slate-500 text-sm">No matching opportunities found.</div>`;
-    }
-
-    async function loadOpps() {
-      const { data, error } = await SB.from('opportunities').select('id,title,organizer,category,deadline,is_active').order('created_at', { ascending: false });
-      if (error) {
-        $('oppList').innerHTML = `<p class="text-red-500">${esc(error.message)}</p>`;
-        return;
-      }
-      OPPS = data || [];
-      renderOppsList();
-    }
-
-    async function overview() {
-      const [st, op, ao, su, ad, ap, lg] = await Promise.all([
-        cnt('student_profiles'),
-        cnt('opportunities'),
-        cnt('opportunities', 'is_active'),
-        cnt('submissions'),
-        cnt('advisor_requests'),
-        cnt('student_applications'),
-        cnt('ai_research_logs')
-      ]);
-      const sk = PROFILES.length ? skey() : null;
-      const nk = nkey();
-      const top = sk
-        ? PROFILES.slice(0, 5).map((p, i) => `<li class="flex justify-between py-2 border-b last:border-b-0 border-purple-100 dark:border-purple-900/30"><span><strong class="text-purple-600 dark:text-purple-400">${i + 1}.</strong> ${esc(nk ? p[nk] : 'Student')}</span><span class="font-bold">${esc(p[sk] ?? 0)}</span></li>`).join('')
-        : '<li class="text-slate-500 py-2">No streak column found in student_profiles.</li>';
-      $('t-overview').innerHTML = `
-        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-          ${card('Students', st)}
-          ${card('Active opportunities', ao + ' / ' + op)}
-          ${card('Pending submissions', su)}
-          ${card('Advisor chats', ad)}
-          ${card('Applications', ap)}
-          ${card('AI research logs', lg)}
-        </div>
-        <div class="${BOX} mt-6">
-          <h2 class="font-bold text-base mb-2">Top streaks</h2>
-          <ul class="text-sm">${top}</ul>
-        </div>`;
-    }
-
-    document.addEventListener('click', async e => {
-      const b = e.target.closest('.act');
-      if (!b) return;
-      const id = b.dataset.id, a = b.dataset.a;
-      if (a === 'review') {
-        const s = SUBS.find(x => x.id === id);
-        $('title').value = s.opportunity_title || '';
-        $('link').value = s.opportunity_url || '';
-        FROM = id;
-        tab('opps');
-        scrollTo(0, 0);
-      }
-      if (a === 'delsub') {
-        if (!confirm('Delete this submission?')) return;
-        const { error } = await SB.from('submissions').delete().eq('id', id);
-        if (error) alert(error.message);
-        else { await loadSubs(); await overview(); }
-      }
-      if (a === 'toggle') {
-        const { error } = await SB.from('opportunities').update({ is_active: b.dataset.v !== 'true' }).eq('id', id);
-        if (error) alert(error.message);
-        else { await loadOpps(); await overview(); }
-      }
-      if (a === 'delopp') {
-        if (!confirm('Delete this opportunity for good?')) return;
-        const { error } = await SB.from('opportunities').delete().eq('id', id);
-        if (error) alert(error.message);
-        else { await loadOpps(); await overview(); }
-      }
-      if (a === 'delfield') {
-        const fname = b.dataset.name;
-        if (!confirm(`Delete field "${fname}"?`)) return;
-        const { error } = await SB.from('fields').delete().eq('name', fname);
-        if (error) alert(error.message);
-        else await loadFields();
-      }
+  function render(rows, titles, days) {
+    const ink = css('--ink'), muted = css('--muted'), line = css('--line');
+    const accent = css('--accent'), accent2 = css('--accent2');
+    Chart.defaults.color = muted;
+    Chart.defaults.font.family = '"Figtree", system-ui, sans-serif';
+    const scales = (horizontal) => ({
+      x: { grid: { color: horizontal ? line : 'transparent' }, ticks: { color: muted }, beginAtZero: true },
+      y: { grid: { color: horizontal ? 'transparent' : line }, ticks: { color: muted }, beginAtZero: true }
     });
 
-    $('f').onsubmit = async e => {
-      e.preventDefault();
-      const url = safeUrl($('link').value.trim());
-      if (url === '#') {
-        $('m').className = 'mt-3 text-sm text-red-500';
-        $('m').textContent = 'Please enter a valid http:// or https:// application link.';
-        return;
-      }
-      const { error } = await SB.from('opportunities').insert([{
-        title: $('title').value.trim(),
-        organizer: $('org').value.trim(),
-        category: $('cat').value,
-        location: $('loc').value.trim() || null,
-        funding_type: $('fund').value.trim() || null,
-        deadline: $('dl').value || null,
-        link: url,
-        description: $('desc').value.trim(),
-        is_active: true
-      }]);
-      $('m').className = 'mt-3 text-sm ' + (error ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400 font-medium');
-      $('m').textContent = error ? error.message : 'Published successfully.';
-      if (!error) {
-        if (FROM) {
-          await SB.from('submissions').delete().eq('id', FROM);
-          FROM = null;
-          await loadSubs();
-        }
-        $('f').reset();
-        await loadOpps();
-        await overview();
-      }
-    };
+    // Key numbers
+    const visitorKey = (r) => r.user_id || r.session_id;
+    const visitors = new Set(rows.map(visitorKey));
+    const count = (t) => rows.filter((r) => r.event_type === t).length;
+    const views = count('opportunity_view'), applies = count('apply_click'), saves = count('save');
+    $('kVisitors').textContent = visitors.size.toLocaleString();
+    $('kViews').textContent = views.toLocaleString();
+    $('kApply').textContent = applies.toLocaleString();
+    $('kSaves').textContent = saves.toLocaleString();
+    $('kRate').textContent = views ? Math.round((applies / views) * 100) + '%' : '–';
 
-    (async () => {
-      const { role } = await initShared();
-      ROLE = role;
-      if (role === 'student') {
-        $('no').classList.remove('hidden');
-        return;
-      }
-      $('roleBadge').textContent = role.toUpperCase();
-      $('roleBadge').classList.remove('hidden');
-      $('app').classList.remove('hidden');
-      $('tabs').innerHTML = TABS.map(([k, l]) => `<button class="tb" data-k="${k}" onclick="tab('${k}')">${l}</button>`).join('');
-      await Promise.all([loadFields(), loadStudents(), loadSubs(), loadOpps()]);
-      await overview();
-      tab('overview');
-    })();
-  </script>
+    // Daily unique visitors
+    const perDay = {};
+    rows.forEach((r) => { (perDay[r.created_at.slice(0, 10)] ||= new Set()).add(visitorKey(r)); });
+    const labels = [];
+    for (let i = days - 1; i >= 0; i--) labels.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
+    draw('cDaily', {
+      type: 'line',
+      data: { labels, datasets: [{ label: 'Unique visitors', data: labels.map((d) => (perDay[d] ? perDay[d].size : 0)),
+        borderColor: accent, backgroundColor: accent + '22', fill: true, tension: 0.3, pointRadius: 2 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { ...scales(false), y: { ...scales(false).y, ticks: { color: muted, precision: 0 } } } }
+    });
+
+    // Top opportunities
+    const opp = {};
+    rows.forEach((r) => {
+      if (!r.opportunity_id) return;
+      const o = (opp[r.opportunity_id] ||= { views: 0, applies: 0 });
+      if (r.event_type === 'opportunity_view') o.views++;
+      if (r.event_type === 'apply_click') o.applies++;
+    });
+    const top = Object.entries(opp).sort((a, b) => (b[1].views + b[1].applies) - (a[1].views + a[1].applies)).slice(0, 8);
+    draw('cTop', {
+      type: 'bar',
+      data: { labels: top.map(([id]) => short(titles[id] || 'Opportunity ' + id)),
+        datasets: [
+          { label: 'Views', data: top.map(([, v]) => v.views), backgroundColor: accent },
+          { label: 'Apply clicks', data: top.map(([, v]) => v.applies), backgroundColor: accent2 }
+        ] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: ink } } }, scales: scales(true) }
+    });
+
+    // Events by type
+    const types = {};
+    rows.forEach((r) => { types[r.event_type] = (types[r.event_type] || 0) + 1; });
+    const typeRows = Object.entries(types).sort((a, b) => b[1] - a[1]);
+    draw('cTypes', {
+      type: 'bar',
+      data: { labels: typeRows.map(([t]) => TYPE_LABELS[t] || t),
+        datasets: [{ data: typeRows.map(([, n]) => n), backgroundColor: accent }] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } }, scales: scales(true) }
+    });
+
+    // Advisor questions
+    const ul = $('questions');
+    ul.textContent = '';
+    const qs = rows.filter((r) => r.event_type === 'advisor_question' && r.metadata && r.metadata.question).slice(0, 10);
+    if (!qs.length) {
+      const li = document.createElement('li');
+      li.className = 'muted';
+      li.textContent = 'No questions yet. They appear here once students use the advisor.';
+      ul.appendChild(li);
+    }
+    qs.forEach((r) => {
+      const li = document.createElement('li');
+      const q = document.createElement('div');
+      q.textContent = r.metadata.question;
+      const when = document.createElement('div');
+      when.className = 'when';
+      when.textContent = new Date(r.created_at).toLocaleString();
+      li.append(q, when);
+      ul.appendChild(li);
+    });
+  }
+
+  init();
+</script>
 </body>
 </html>
