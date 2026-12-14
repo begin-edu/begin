@@ -65,6 +65,25 @@
   #login { max-width: 380px; margin: 12vh auto 0; }
   #login form { display: grid; gap: 12px; }
   #login label { display: grid; gap: 4px; font-weight: 500; font-size: 0.9rem; }
+  .tabs { display: flex; gap: 4px; overflow-x: auto; margin: 0 0 16px; padding-bottom: 2px; border-bottom: 1px solid var(--line); }
+  .tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: var(--muted); font-weight: 700; padding: 10px 14px; white-space: nowrap; }
+  .tabs button.on { color: var(--ink); border-bottom-color: var(--accent); }
+  .data-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .data-head h2 { margin: 0; }
+  .data-head input { min-width: 200px; flex: 1; max-width: 320px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .chips button { padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; }
+  .table-wrap { overflow-x: auto; margin-top: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 700; white-space: nowrap; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  dialog { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; width: min(560px, 92vw); max-height: 80vh; padding: 16px; }
+  dialog::backdrop { background: rgba(0,0,0,.5); }
+  dialog dl { margin: 0 0 12px; }
+  dialog dt { color: var(--muted); font-size: 0.8rem; margin-top: 10px; }
+  dialog dd { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; }
   .error { color: var(--danger); font-size: 0.9rem; min-height: 1.2em; }
 </style>
 </head>
@@ -101,7 +120,16 @@
       </div>
     </header>
 
+    <nav id="tabs" class="tabs" aria-label="Sections">
+      <button type="button" data-tab="analytics" class="on">Analytics</button>
+      <button type="button" data-tab="submissions">Submissions</button>
+      <button type="button" data-tab="opportunities">Opportunities</button>
+      <button type="button" data-tab="fields">Fields</button>
+    </nav>
+
     <div id="notice" class="notice warn hidden"></div>
+
+    <div id="view-analytics">
 
     <section class="panel kpis" aria-label="Key numbers">
       <div class="kpi"><div class="num" id="kVisitors">–</div><div class="label">Unique visitors</div></div>
@@ -132,7 +160,25 @@
         <ul class="q" id="questions"></ul>
       </section>
     </div>
+    </div><!-- /view-analytics -->
+
+    <div id="view-data" class="hidden">
+      <section class="panel">
+        <div class="data-head">
+          <h2 id="dataTitle"></h2>
+          <input id="dataSearch" type="search" placeholder="Search rows" aria-label="Search rows">
+        </div>
+        <div class="muted" id="dataCount"></div>
+        <div id="statusChips" class="chips"></div>
+        <div class="table-wrap"><table id="dataTable"><thead></thead><tbody></tbody></table></div>
+      </section>
+    </div>
   </main>
+
+  <dialog id="detail">
+    <dl id="detailBody"></dl>
+    <button id="detailClose" type="button">Close</button>
+  </dialog>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -173,7 +219,7 @@
     show('dash'); load();
   });
   $('signout').addEventListener('click', async () => { await sb.auth.signOut(); show('login'); });
-  $('refresh').addEventListener('click', load);
+  $('refresh').addEventListener('click', () => (currentTab === 'analytics' ? load() : loadTable(currentTab)));
   $('range').addEventListener('change', load);
 
   async function fetchEvents(days) {
@@ -317,6 +363,99 @@
       ul.appendChild(li);
     });
   }
+
+  // ===== Tabs + data viewer =====
+  const TABLES = { submissions: 'submissions', opportunities: 'opportunities', fields: 'fields' };
+  const PREFERRED = ['title', 'name', 'full_name', 'status', 'email', 'organization', 'deadline', 'field', 'created_at'];
+  let currentTab = 'analytics';
+  let tableRows = [];
+
+  function showNotice(msg) { $('notice').textContent = msg; $('notice').classList.remove('hidden'); }
+
+  function setTab(name) {
+    currentTab = name;
+    document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
+    $('view-analytics').classList.toggle('hidden', name !== 'analytics');
+    $('view-data').classList.toggle('hidden', name === 'analytics');
+    $('range').classList.toggle('hidden', name !== 'analytics');
+    $('notice').classList.add('hidden');
+    if (name === 'analytics') load(); else loadTable(name);
+  }
+  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+  async function loadTable(name) {
+    const table = TABLES[name];
+    $('dataTitle').textContent = name.charAt(0).toUpperCase() + name.slice(1);
+    $('dataSearch').value = '';
+    $('dataCount').textContent = 'Loading…';
+    $('statusChips').textContent = '';
+    $('dataTable').tHead.textContent = '';
+    $('dataTable').tBodies[0].textContent = '';
+    let res = await sb.from(table).select('*').order('created_at', { ascending: false }).limit(500);
+    if (res.error) res = await sb.from(table).select('*').limit(500);   // table may have no created_at
+    if (res.error) { $('dataCount').textContent = ''; showNotice('Could not load ' + table + ': ' + res.error.message); return; }
+    tableRows = res.data || [];
+    renderTable();
+  }
+
+  const fmt = (k, v, full) => {
+    if (v === null || v === undefined || v === '') return '–';
+    if (typeof v === 'object') v = full ? JSON.stringify(v, null, 2) : JSON.stringify(v);
+    else if (/_at$/.test(k) && !isNaN(Date.parse(v))) v = new Date(v).toLocaleString();
+    v = String(v);
+    return !full && v.length > 70 ? v.slice(0, 69) + '…' : v;
+  };
+
+  function renderTable() {
+    const q = $('dataSearch').value.trim().toLowerCase();
+    const rows = tableRows.filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
+    $('dataCount').textContent = tableRows.length
+      ? `${rows.length} of ${tableRows.length} rows · tap a row for details`
+      : 'No rows yet. If you expect data here, check that your account has permission to read this table.';
+
+    // Status chips (if the table has a status column)
+    const chips = $('statusChips');
+    chips.textContent = '';
+    if (tableRows.length && 'status' in tableRows[0]) {
+      const counts = {};
+      tableRows.forEach((r) => { counts[r.status ?? 'none'] = (counts[r.status ?? 'none'] || 0) + 1; });
+      Object.entries(counts).forEach(([st, n]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = `${st}: ${n}`;
+        b.addEventListener('click', () => { $('dataSearch').value = st === 'none' ? '' : st; renderTable(); });
+        chips.appendChild(b);
+      });
+    }
+
+    const head = $('dataTable').tHead, body = $('dataTable').tBodies[0];
+    head.textContent = ''; body.textContent = '';
+    if (!tableRows.length) return;
+    const keys = Object.keys(tableRows[0]);
+    const cols = [...keys.filter((k) => PREFERRED.includes(k)), ...keys.filter((k) => !PREFERRED.includes(k) && k !== 'id')].slice(0, 5);
+    const tr = document.createElement('tr');
+    cols.forEach((c) => { const th = document.createElement('th'); th.textContent = c.replace(/_/g, ' '); tr.appendChild(th); });
+    head.appendChild(tr);
+    rows.forEach((r) => {
+      const row = document.createElement('tr');
+      cols.forEach((c) => { const td = document.createElement('td'); td.textContent = fmt(c, r[c], false); row.appendChild(td); });
+      row.addEventListener('click', () => openDetail(r));
+      body.appendChild(row);
+    });
+  }
+  $('dataSearch').addEventListener('input', renderTable);
+
+  function openDetail(r) {
+    const dl = $('detailBody');
+    dl.textContent = '';
+    Object.keys(r).forEach((k) => {
+      const dt = document.createElement('dt'); dt.textContent = k.replace(/_/g, ' ');
+      const dd = document.createElement('dd'); dd.textContent = fmt(k, r[k], true);
+      dl.append(dt, dd);
+    });
+    $('detail').showModal();
+  }
+  $('detailClose').addEventListener('click', () => $('detail').close());
 
   init();
 </script>
