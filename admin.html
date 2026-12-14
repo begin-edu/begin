@@ -79,6 +79,13 @@
   th { color: var(--muted); font-weight: 700; white-space: nowrap; }
   tbody tr { cursor: pointer; }
   tbody tr:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .check { display: flex !important; align-items: center; gap: 8px; }
+  .check input { width: auto; }
+  #rowForm label { display: grid; gap: 4px; font-weight: 500; font-size: 0.85rem; margin-bottom: 12px; text-transform: capitalize; }
+  #rowForm textarea, #rowForm input { width: 100%; }
+  #rowForm textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 88px; }
+  #formFields { max-height: 55vh; overflow-y: auto; padding-right: 4px; }
+  .row-actions { display: flex; gap: 8px; margin-top: 8px; }
   dialog { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; width: min(560px, 92vw); max-height: 80vh; padding: 16px; }
   dialog::backdrop { background: rgba(0,0,0,.5); }
   dialog dl { margin: 0 0 12px; }
@@ -166,6 +173,7 @@
       <section class="panel">
         <div class="data-head">
           <h2 id="dataTitle"></h2>
+          <button id="addBtn" class="primary" type="button">+ Add new</button>
           <input id="dataSearch" type="search" placeholder="Search rows" aria-label="Search rows">
         </div>
         <div class="muted" id="dataCount"></div>
@@ -177,7 +185,22 @@
 
   <dialog id="detail">
     <dl id="detailBody"></dl>
-    <button id="detailClose" type="button">Close</button>
+    <div class="row-actions">
+      <button id="detailEdit" class="primary" type="button">Edit</button>
+      <button id="detailClose" type="button">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="formDlg">
+    <h2 id="formTitle"></h2>
+    <form id="rowForm">
+      <div id="formFields"></div>
+      <div id="formError" class="error" role="alert"></div>
+      <div class="row-actions">
+        <button class="primary" type="submit">Save</button>
+        <button id="formCancel" type="button">Cancel</button>
+      </div>
+    </form>
   </dialog>
 </div>
 
@@ -445,7 +468,9 @@
   }
   $('dataSearch').addEventListener('input', renderTable);
 
+  let detailRow = null;
   function openDetail(r) {
+    detailRow = r;
     const dl = $('detailBody');
     dl.textContent = '';
     Object.keys(r).forEach((k) => {
@@ -456,6 +481,86 @@
     $('detail').showModal();
   }
   $('detailClose').addEventListener('click', () => $('detail').close());
+  $('detailEdit').addEventListener('click', () => { $('detail').close(); openForm(detailRow); });
+
+  // ===== Add / Edit =====
+  const SKIP_FIELDS = ['id', 'created_at', 'updated_at', 'user_id'];
+  let editing = null;
+
+  const sampleOf = (key) => { for (const r of tableRows) if (r[key] !== null && r[key] !== undefined) return r[key]; return null; };
+
+  function openForm(row) {
+    if (!tableRows.length) {
+      showNotice('This table is empty, so the form cannot learn its columns yet. Add one row in Supabase (Table Editor) first, then use this form.');
+      return;
+    }
+    if (row && !('id' in row)) { showNotice('This table has no id column, so rows cannot be edited here.'); return; }
+    editing = row || null;
+    $('formTitle').textContent = (row ? 'Edit ' : 'Add to ') + currentTab;
+    $('formError').textContent = '';
+    const box = $('formFields');
+    box.textContent = '';
+    Object.keys(tableRows[0]).filter((k) => !SKIP_FIELDS.includes(k)).forEach((k) => {
+      const sample = sampleOf(k), cur = row ? row[k] : null;
+      const label = document.createElement('label');
+      label.textContent = k.replace(/_/g, ' ');
+      let el, kind = 'text';
+      if (typeof sample === 'boolean') {
+        kind = 'bool'; el = document.createElement('input'); el.type = 'checkbox'; el.checked = !!cur; label.className = 'check';
+      } else if (typeof sample === 'number') {
+        kind = 'number'; el = document.createElement('input'); el.type = 'number'; el.step = 'any'; el.value = cur ?? '';
+      } else if (Array.isArray(sample)) {
+        kind = 'array'; el = document.createElement('input'); el.type = 'text'; el.placeholder = 'comma, separated'; el.value = Array.isArray(cur) ? cur.join(', ') : '';
+      } else if (sample && typeof sample === 'object') {
+        kind = 'json'; el = document.createElement('textarea'); el.value = cur ? JSON.stringify(cur, null, 2) : '';
+      } else if (typeof sample === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(sample)) {
+        el = document.createElement('input'); el.type = 'date'; el.value = cur ?? '';
+      } else if (typeof sample === 'string' && (sample.length > 80 || /description|summary|notes|details|about|requirements/.test(k))) {
+        el = document.createElement('textarea'); el.value = cur ?? '';
+      } else {
+        el = document.createElement('input'); el.type = 'text'; el.value = cur ?? '';
+      }
+      el.name = k; el.dataset.kind = kind;
+      label.appendChild(el);
+      box.appendChild(label);
+    });
+    $('formDlg').showModal();
+  }
+
+  function readForm() {
+    const out = {};
+    $('formFields').querySelectorAll('[name]').forEach((el) => {
+      const k = el.name, kind = el.dataset.kind;
+      if (kind === 'bool') { out[k] = el.checked; return; }
+      const v = el.value.trim();
+      if (v === '') { if (editing) out[k] = null; return; }   // on add, empty = let the database default apply
+      if (kind === 'number') { const n = Number(v); if (Number.isNaN(n)) throw new Error('"' + k + '" must be a number'); out[k] = n; }
+      else if (kind === 'array') out[k] = v.split(',').map((x) => x.trim()).filter(Boolean);
+      else if (kind === 'json') { try { out[k] = JSON.parse(v); } catch { throw new Error('"' + k + '" must be valid JSON'); } }
+      else out[k] = v;
+    });
+    return out;
+  }
+
+  $('addBtn').addEventListener('click', () => openForm(null));
+  $('formCancel').addEventListener('click', () => $('formDlg').close());
+  $('rowForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('formError').textContent = '';
+    let payload;
+    try { payload = readForm(); } catch (err) { $('formError').textContent = err.message; return; }
+    const table = TABLES[currentTab];
+    let error = null;
+    if (editing) {
+      const res = await sb.from(table).update(payload).eq('id', editing.id).select();
+      error = res.error || (res.data && res.data.length === 0 ? { message: 'Nothing was changed. Your account may not have permission to edit this table.' } : null);
+    } else {
+      error = (await sb.from(table).insert(payload)).error;
+    }
+    if (error) { $('formError').textContent = error.message; return; }
+    $('formDlg').close();
+    loadTable(currentTab);
+  });
 
   init();
 </script>
