@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Begin Admin · Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f8f7ff; --surface: #ffffff; --ink: #2d195e; --muted: #7d748f;
+    --line: #ded4f7; --accent: #7529e3; --accent2: #d9822b; --danger: #b42318;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e0d1d; --surface: #19172d; --ink: #ece9fa; --muted: #9a94b8;
+      --line: #2b2848; --accent: #9b7bf0; --accent2: #f0a35e; --danger: #f97066;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.5; -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { font-size: 1.5rem; font-weight: 800; margin: 0; letter-spacing: -0.01em; color: var(--ink); }
+  h2 { font-size: 1rem; font-weight: 700; margin: 0 0 12px; }
+  .muted { color: var(--muted); font-size: 0.875rem; }
+  .controls { display: flex; gap: 8px; align-items: center; }
+  select, button, input {
+    font: inherit; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px;
+  }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { button.primary { color: #140f2b; } }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; box-shadow: 0 6px 20px -12px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); padding: 0; overflow: hidden; margin-bottom: 16px; }
+  .kpi { padding: 16px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; }
+  .kpi .num { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  .kpi .label { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+
+  .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+  @media (min-width: 820px) { .grid.two { grid-template-columns: 1fr 1fr; } .span2 { grid-column: span 2; } }
+  .chart-box { position: relative; height: 280px; }
+  .chart-box.tall { height: 340px; }
+
+  ul.q { list-style: none; margin: 0; padding: 0; }
+  ul.q li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  ul.q li:last-child { border-bottom: 0; }
+  ul.q .when { color: var(--muted); font-size: 0.8rem; }
+
+  .notice { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; font-size: 0.9rem; }
+  .notice.warn { border-color: var(--accent2); }
+  .hidden { display: none !important; }
+
+  #login { max-width: 380px; margin: 12vh auto 0; }
+  #login form { display: grid; gap: 12px; }
+  #login label { display: grid; gap: 4px; font-weight: 500; font-size: 0.9rem; }
+  .tabs { display: flex; gap: 4px; overflow-x: auto; margin: 0 0 16px; padding-bottom: 2px; border-bottom: 1px solid var(--line); }
+  .tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; color: var(--muted); font-weight: 700; padding: 10px 14px; white-space: nowrap; }
+  .tabs button.on { color: var(--ink); border-bottom-color: var(--accent); }
+  .data-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .data-head h2 { margin: 0; }
+  .data-head input { min-width: 200px; flex: 1; max-width: 320px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .chips button { padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; }
+  .table-wrap { overflow-x: auto; margin-top: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 700; white-space: nowrap; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .check { display: flex !important; align-items: center; gap: 8px; }
+  .check input { width: auto; }
+  #rowForm label { display: grid; gap: 4px; font-weight: 500; font-size: 0.85rem; margin-bottom: 12px; text-transform: capitalize; }
+  #rowForm textarea, #rowForm input { width: 100%; }
+  #rowForm textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 88px; }
+  #formFields { max-height: 55vh; overflow-y: auto; padding-right: 4px; }
+  .row-actions { display: flex; gap: 8px; margin-top: 8px; }
+  dialog { background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; width: min(560px, 92vw); max-height: 80vh; padding: 16px; }
+  dialog::backdrop { background: rgba(0,0,0,.5); }
+  dialog dl { margin: 0 0 12px; }
+  dialog dt { color: var(--muted); font-size: 0.8rem; margin-top: 10px; }
+  dialog dd { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; }
+  .error { color: var(--danger); font-size: 0.9rem; min-height: 1.2em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Sign in -->
+  <section id="login" class="panel hidden">
+    <h1>Begin Admin</h1>
+    <p class="muted">Sign in with your admin account to see student activity.</p>
+    <form id="loginForm">
+      <label>Email <input id="email" type="email" autocomplete="username" required></label>
+      <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+      <div id="loginError" class="error" role="alert"></div>
+      <button class="primary" type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <!-- Dashboard -->
+  <main id="dash" class="hidden">
+    <header class="top">
+      <div>
+        <h1>Student activity</h1>
+        <div class="muted" id="rangeNote">Loading…</div>
+      </div>
+      <div class="controls">
+        <select id="range" aria-label="Date range">
+          <option value="7">Last 7 days</option>
+          <option value="30" selected>Last 30 days</option>
+          <option value="90">Last 90 days</option>
+        </select>
+        <button id="refresh" type="button">Refresh</button>
+        <button id="signout" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <nav id="tabs" class="tabs" aria-label="Sections">
+      <button type="button" data-tab="analytics" class="on">Analytics</button>
+      <button type="button" data-tab="submissions">Submissions</button>
+      <button type="button" data-tab="opportunities">Opportunities</button>
+      <button type="button" data-tab="fields">Fields</button>
+      <button type="button" data-tab="students">Students</button>
+    </nav>
+
+    <div id="notice" class="notice warn hidden"></div>
+
+    <div id="view-analytics">
+
+    <section class="panel kpis" aria-label="Key numbers">
+      <div class="kpi"><div class="num" id="kVisitors">–</div><div class="label">Unique visitors</div></div>
+      <div class="kpi"><div class="num" id="kViews">–</div><div class="label">Opportunity views</div></div>
+      <div class="kpi"><div class="num" id="kApply">–</div><div class="label">Apply clicks</div></div>
+      <div class="kpi"><div class="num" id="kSaves">–</div><div class="label">Saves</div></div>
+      <div class="kpi"><div class="num" id="kRate">–</div><div class="label">Apply rate (clicks per view)</div></div>
+    </section>
+
+    <div class="grid two">
+      <section class="panel span2">
+        <h2>Daily unique visitors</h2>
+        <div class="chart-box"><canvas id="cDaily"></canvas></div>
+      </section>
+
+      <section class="panel span2">
+        <h2>Most viewed opportunities</h2>
+        <div class="chart-box tall"><canvas id="cTop"></canvas></div>
+      </section>
+
+      <section class="panel">
+        <h2>What students do</h2>
+        <div class="chart-box"><canvas id="cTypes"></canvas></div>
+      </section>
+
+      <section class="panel">
+        <h2>Latest questions to the AI advisor</h2>
+        <ul class="q" id="questions"></ul>
+      </section>
+    </div>
+    </div><!-- /view-analytics -->
+
+    <div id="view-data" class="hidden">
+      <section class="panel">
+        <div class="data-head">
+          <h2 id="dataTitle"></h2>
+          <button id="addBtn" class="primary" type="button">+ Add new</button>
+          <input id="dataSearch" type="search" placeholder="Search rows" aria-label="Search rows">
+        </div>
+        <div class="muted" id="dataCount"></div>
+        <div id="statusChips" class="chips"></div>
+        <div class="table-wrap"><table id="dataTable"><thead></thead><tbody></tbody></table></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="detail">
+    <dl id="detailBody"></dl>
+    <div class="row-actions">
+      <button id="detailEdit" class="primary" type="button">Edit</button>
+      <button id="detailClose" type="button">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="formDlg">
+    <h2 id="formTitle"></h2>
+    <form id="rowForm">
+      <div id="formFields"></div>
+      <div id="formError" class="error" role="alert"></div>
+      <div class="row-actions">
+        <button class="primary" type="submit">Save</button>
+        <button id="formCancel" type="button">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  // ====== Fill these in (the anon key is public by design; RLS protects the data) ======
+  const SUPABASE_URL = 'https://vhgdiwrnvjfxplhcdulw.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZoZ2Rpd3JudmpmeHBsaGNkdWx3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1MTI2OTIsImV4cCI6MjExMDA4ODY5Mn0.W-rdbx8cRW_lDRqCrBvTXQkcX7_Qt1I4oL-xp-ems6Q';
+  // ======================================================================================
+
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const $ = (id) => document.getElementById(id);
+  const MAX_ROWS = 10000;
+  const charts = {};
+
+  const TYPE_LABELS = {
+    page_view: 'Page views', opportunity_view: 'Opportunity views', apply_click: 'Apply clicks',
+    save: 'Saves', unsave: 'Unsaves', search: 'Searches', filter: 'Filters used',
+    advisor_question: 'Advisor questions', submission: 'Opportunity submissions'
+  };
+
+  function show(view) {
+    $('login').classList.toggle('hidden', view !== 'login');
+    $('dash').classList.toggle('hidden', view !== 'dash');
+  }
+
+  async function init() {
+    const { data } = await sb.auth.getSession();
+    if (data.session) { show('dash'); load(); } else { show('login'); }
+  }
+
+  $('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('loginError').textContent = '';
+    const { error } = await sb.auth.signInWithPassword({ email: $('email').value, password: $('password').value });
+    if (error) { $('loginError').textContent = 'Could not sign in. Check your email and password.'; return; }
+    $('password').value = '';
+    show('dash'); load();
+  });
+  $('signout').addEventListener('click', async () => { await sb.auth.signOut(); show('login'); });
+  $('refresh').addEventListener('click', () => (currentTab === 'analytics' ? load() : loadTable(currentTab)));
+  $('range').addEventListener('change', load);
+
+  async function fetchEvents(days) {
+    const since = new Date(Date.now() - days * 864e5).toISOString();
+    const size = 1000;
+    let rows = [];
+    for (let from = 0; rows.length < MAX_ROWS; from += size) {
+      const { data, error } = await sb.from('events')
+        .select('created_at,session_id,user_id,event_type,opportunity_id,metadata')
+        .gte('created_at', since)
+        .order('created_at', { ascending: false })
+        .range(from, from + size - 1);
+      if (error) throw error;
+      rows = rows.concat(data);
+      if (data.length < size) break;
+    }
+    return rows;
+  }
+
+  async function fetchTitles() {
+    const { data, error } = await sb.from('opportunities').select('id,title');
+    if (error || !data) return {};
+    return Object.fromEntries(data.map((o) => [String(o.id), o.title]));
+  }
+
+  async function load() {
+    const days = Number($('range').value);
+    const notice = $('notice');
+    notice.classList.add('hidden');
+    $('rangeNote').textContent = 'Loading…';
+    try {
+      const [rows, titles] = await Promise.all([fetchEvents(days), fetchTitles()]);
+      render(rows, titles, days);
+      $('rangeNote').textContent = `Last ${days} days · ${rows.length.toLocaleString()} events`;
+      if (rows.length === 0) {
+        notice.textContent = 'No events yet. If students have been using the site, check that this account has the admin role and that visitors accepted cookies.';
+        notice.classList.remove('hidden');
+      } else if (rows.length >= MAX_ROWS) {
+        notice.textContent = `Showing the latest ${MAX_ROWS.toLocaleString()} events. Choose a shorter range for exact numbers.`;
+        notice.classList.remove('hidden');
+      }
+    } catch (err) {
+      $('rangeNote').textContent = '';
+      notice.textContent = 'Could not load data: ' + (err.message || 'unknown error');
+      notice.classList.remove('hidden');
+    }
+  }
+
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const short = (s, n = 34) => (s && s.length > n ? s.slice(0, n - 1) + '…' : s);
+
+  function draw(id, config) {
+    if (charts[id]) charts[id].destroy();
+    charts[id] = new Chart($(id), config);
+  }
+
+  function render(rows, titles, days) {
+    const ink = css('--ink'), muted = css('--muted'), line = css('--line');
+    const accent = css('--accent'), accent2 = css('--accent2');
+    Chart.defaults.color = muted;
+    Chart.defaults.font.family = '"Figtree", system-ui, sans-serif';
+    const scales = (horizontal) => ({
+      x: { grid: { color: horizontal ? line : 'transparent' }, ticks: { color: muted }, beginAtZero: true },
+      y: { grid: { color: horizontal ? 'transparent' : line }, ticks: { color: muted }, beginAtZero: true }
+    });
+
+    // Key numbers
+    const visitorKey = (r) => r.user_id || r.session_id;
+    const visitors = new Set(rows.map(visitorKey));
+    const count = (t) => rows.filter((r) => r.event_type === t).length;
+    const views = count('opportunity_view'), applies = count('apply_click'), saves = count('save');
+    $('kVisitors').textContent = visitors.size.toLocaleString();
+    $('kViews').textContent = views.toLocaleString();
+    $('kApply').textContent = applies.toLocaleString();
+    $('kSaves').textContent = saves.toLocaleString();
+    $('kRate').textContent = views ? Math.round((applies / views) * 100) + '%' : '–';
+
+    // Daily unique visitors
+    const perDay = {};
+    rows.forEach((r) => { (perDay[r.created_at.slice(0, 10)] ||= new Set()).add(visitorKey(r)); });
+    const labels = [];
+    for (let i = days - 1; i >= 0; i--) labels.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
+    draw('cDaily', {
+      type: 'line',
+      data: { labels, datasets: [{ label: 'Unique visitors', data: labels.map((d) => (perDay[d] ? perDay[d].size : 0)),
+        borderColor: accent, backgroundColor: accent + '22', fill: true, tension: 0.3, pointRadius: 2 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { ...scales(false), y: { ...scales(false).y, ticks: { color: muted, precision: 0 } } } }
+    });
+
+    // Top opportunities
+    const opp = {};
+    rows.forEach((r) => {
+      if (!r.opportunity_id) return;
+      const o = (opp[r.opportunity_id] ||= { views: 0, applies: 0 });
+      if (r.event_type === 'opportunity_view') o.views++;
+      if (r.event_type === 'apply_click') o.applies++;
+    });
+    const top = Object.entries(opp).sort((a, b) => (b[1].views + b[1].applies) - (a[1].views + a[1].applies)).slice(0, 8);
+    draw('cTop', {
+      type: 'bar',
+      data: { labels: top.map(([id]) => short(titles[id] || 'Opportunity ' + id)),
+        datasets: [
+          { label: 'Views', data: top.map(([, v]) => v.views), backgroundColor: accent },
+          { label: 'Apply clicks', data: top.map(([, v]) => v.applies), backgroundColor: accent2 }
+        ] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: ink } } }, scales: scales(true) }
+    });
+
+    // Events by type
+    const types = {};
+    rows.forEach((r) => { types[r.event_type] = (types[r.event_type] || 0) + 1; });
+    const typeRows = Object.entries(types).sort((a, b) => b[1] - a[1]);
+    draw('cTypes', {
+      type: 'bar',
+      data: { labels: typeRows.map(([t]) => TYPE_LABELS[t] || t),
+        datasets: [{ data: typeRows.map(([, n]) => n), backgroundColor: accent }] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } }, scales: scales(true) }
+    });
+
+    // Advisor questions
+    const ul = $('questions');
+    ul.textContent = '';
+    const qs = rows.filter((r) => r.event_type === 'advisor_question' && r.metadata && r.metadata.question).slice(0, 10);
+    if (!qs.length) {
+      const li = document.createElement('li');
+      li.className = 'muted';
+      li.textContent = 'No questions yet. They appear here once students use the advisor.';
+      ul.appendChild(li);
+    }
+    qs.forEach((r) => {
+      const li = document.createElement('li');
+      const q = document.createElement('div');
+      q.textContent = r.metadata.question;
+      const when = document.createElement('div');
+      when.className = 'when';
+      when.textContent = new Date(r.created_at).toLocaleString();
+      li.append(q, when);
+      ul.appendChild(li);
+    });
+  }
+
+  // ===== Tabs + data viewer =====
+  const TABLES = { submissions: 'submissions', opportunities: 'opportunities', fields: 'fields', students: 'students' };
+  const STUDENT_COLS = ['student_name', 'student_email', 'quiz_field', 'saved_count', 'planner_count', 'streak', 'readiness'];
+  const PREFERRED = ['title', 'name', 'full_name', 'status', 'email', 'organization', 'deadline', 'field', 'created_at'];
+  let currentTab = 'analytics';
+  let tableRows = [];
+
+  function showNotice(msg) { $('notice').textContent = msg; $('notice').classList.remove('hidden'); }
+
+  function setTab(name) {
+    currentTab = name;
+    document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
+    $('view-analytics').classList.toggle('hidden', name !== 'analytics');
+    $('view-data').classList.toggle('hidden', name === 'analytics');
+    $('range').classList.toggle('hidden', name !== 'analytics');
+    $('notice').classList.add('hidden');
+    if (name === 'analytics') load(); else loadTable(name);
+  }
+  document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+  async function loadTable(name) {
+    const table = TABLES[name];
+    $('dataTitle').textContent = name.charAt(0).toUpperCase() + name.slice(1);
+    $('dataSearch').value = '';
+    $('addBtn').classList.toggle('hidden', name === 'students');   // students are read-only here
+    $('dataCount').textContent = 'Loading…';
+    $('statusChips').textContent = '';
+    $('dataTable').tHead.textContent = '';
+    $('dataTable').tBodies[0].textContent = '';
+    let res;
+    if (name === 'students') {
+      res = await sb.rpc('admin_student_overview');                 // admin-only function (see dashboard_schema.sql)
+    } else {
+      res = await sb.from(table).select('*').order('created_at', { ascending: false }).limit(500);
+      if (res.error) res = await sb.from(table).select('*').limit(500);   // table may have no created_at
+    }
+    if (res.error) { $('dataCount').textContent = ''; showNotice('Could not load ' + table + ': ' + res.error.message); return; }
+    tableRows = res.data || [];
+    renderTable();
+  }
+
+  const fmt = (k, v, full) => {
+    if (v === null || v === undefined || v === '') return '–';
+    if (k === 'readiness') return v + '%';
+    if (typeof v === 'object') v = full ? JSON.stringify(v, null, 2) : JSON.stringify(v);
+    else if (/_at$/.test(k) && !isNaN(Date.parse(v))) v = new Date(v).toLocaleString();
+    v = String(v);
+    return !full && v.length > 70 ? v.slice(0, 69) + '…' : v;
+  };
+
+  function renderTable() {
+    const q = $('dataSearch').value.trim().toLowerCase();
+    const rows = tableRows.filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
+    $('dataCount').textContent = tableRows.length
+      ? `${rows.length} of ${tableRows.length} rows · tap a row for details`
+      : 'No rows yet. If you expect data here, check that your account has permission to read this table.';
+
+    // Status chips (if the table has a status column)
+    const chips = $('statusChips');
+    chips.textContent = '';
+    if (tableRows.length && 'status' in tableRows[0]) {
+      const counts = {};
+      tableRows.forEach((r) => { counts[r.status ?? 'none'] = (counts[r.status ?? 'none'] || 0) + 1; });
+      Object.entries(counts).forEach(([st, n]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = `${st}: ${n}`;
+        b.addEventListener('click', () => { $('dataSearch').value = st === 'none' ? '' : st; renderTable(); });
+        chips.appendChild(b);
+      });
+    }
+
+    const head = $('dataTable').tHead, body = $('dataTable').tBodies[0];
+    head.textContent = ''; body.textContent = '';
+    if (!tableRows.length) return;
+    const keys = Object.keys(tableRows[0]);
+    const cols = currentTab === 'students'
+      ? STUDENT_COLS.filter((c) => keys.includes(c))
+      : [...keys.filter((k) => PREFERRED.includes(k)), ...keys.filter((k) => !PREFERRED.includes(k) && k !== 'id')].slice(0, 5);
+    const tr = document.createElement('tr');
+    cols.forEach((c) => { const th = document.createElement('th'); th.textContent = c.replace(/_/g, ' '); tr.appendChild(th); });
+    head.appendChild(tr);
+    rows.forEach((r) => {
+      const row = document.createElement('tr');
+      cols.forEach((c) => { const td = document.createElement('td'); td.textContent = fmt(c, r[c], false); row.appendChild(td); });
+      row.addEventListener('click', () => openDetail(r));
+      body.appendChild(row);
+    });
+  }
+  $('dataSearch').addEventListener('input', renderTable);
+
+  let detailRow = null;
+  function openDetail(r) {
+    detailRow = r;
+    $('detailEdit').classList.toggle('hidden', currentTab === 'students');
+    const dl = $('detailBody');
+    dl.textContent = '';
+    Object.keys(r).forEach((k) => {
+      const dt = document.createElement('dt'); dt.textContent = k.replace(/_/g, ' ');
+      const dd = document.createElement('dd'); dd.textContent = fmt(k, r[k], true);
+      dl.append(dt, dd);
+    });
+    $('detail').showModal();
+  }
+  $('detailClose').addEventListener('click', () => $('detail').close());
+  $('detailEdit').addEventListener('click', () => { $('detail').close(); openForm(detailRow); });
+
+  // ===== Add / Edit =====
+  const SKIP_FIELDS = ['id', 'created_at', 'updated_at', 'user_id'];
+  let editing = null;
+
+  const sampleOf = (key) => { for (const r of tableRows) if (r[key] !== null && r[key] !== undefined) return r[key]; return null; };
+
+  function openForm(row) {
+    if (!tableRows.length) {
+      showNotice('This table is empty, so the form cannot learn its columns yet. Add one row in Supabase (Table Editor) first, then use this form.');
+      return;
+    }
+    if (row && !('id' in row)) { showNotice('This table has no id column, so rows cannot be edited here.'); return; }
+    editing = row || null;
+    $('formTitle').textContent = (row ? 'Edit ' : 'Add to ') + currentTab;
+    $('formError').textContent = '';
+    const box = $('formFields');
+    box.textContent = '';
+    Object.keys(tableRows[0]).filter((k) => !SKIP_FIELDS.includes(k)).forEach((k) => {
+      const sample = sampleOf(k), cur = row ? row[k] : null;
+      const label = document.createElement('label');
+      label.textContent = k.replace(/_/g, ' ');
+      let el, kind = 'text';
+      if (typeof sample === 'boolean') {
+        kind = 'bool'; el = document.createElement('input'); el.type = 'checkbox'; el.checked = !!cur; label.className = 'check';
+      } else if (typeof sample === 'number') {
+        kind = 'number'; el = document.createElement('input'); el.type = 'number'; el.step = 'any'; el.value = cur ?? '';
+      } else if (Array.isArray(sample)) {
+        kind = 'array'; el = document.createElement('input'); el.type = 'text'; el.placeholder = 'comma, separated'; el.value = Array.isArray(cur) ? cur.join(', ') : '';
+      } else if (sample && typeof sample === 'object') {
+        kind = 'json'; el = document.createElement('textarea'); el.value = cur ? JSON.stringify(cur, null, 2) : '';
+      } else if (typeof sample === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(sample)) {
+        el = document.createElement('input'); el.type = 'date'; el.value = cur ?? '';
+      } else if (typeof sample === 'string' && (sample.length > 80 || /description|summary|notes|details|about|requirements/.test(k))) {
+        el = document.createElement('textarea'); el.value = cur ?? '';
+      } else {
+        el = document.createElement('input'); el.type = 'text'; el.value = cur ?? '';
+      }
+      el.name = k; el.dataset.kind = kind;
+      label.appendChild(el);
+      box.appendChild(label);
+    });
+    $('formDlg').showModal();
+  }
+
+  function readForm() {
+    const out = {};
+    $('formFields').querySelectorAll('[name]').forEach((el) => {
+      const k = el.name, kind = el.dataset.kind;
+      if (kind === 'bool') { out[k] = el.checked; return; }
+      const v = el.value.trim();
+      if (v === '') { if (editing) out[k] = null; return; }   // on add, empty = let the database default apply
+      if (kind === 'number') { const n = Number(v); if (Number.isNaN(n)) throw new Error('"' + k + '" must be a number'); out[k] = n; }
+      else if (kind === 'array') out[k] = v.split(',').map((x) => x.trim()).filter(Boolean);
+      else if (kind === 'json') { try { out[k] = JSON.parse(v); } catch { throw new Error('"' + k + '" must be valid JSON'); } }
+      else out[k] = v;
+    });
+    return out;
+  }
+
+  $('addBtn').addEventListener('click', () => openForm(null));
+  $('formCancel').addEventListener('click', () => $('formDlg').close());
+  $('rowForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('formError').textContent = '';
+    let payload;
+    try { payload = readForm(); } catch (err) { $('formError').textContent = err.message; return; }
+    const table = TABLES[currentTab];
+    let error = null;
+    if (editing) {
+      const res = await sb.from(table).update(payload).eq('id', editing.id).select();
+      error = res.error || (res.data && res.data.length === 0 ? { message: 'Nothing was changed. Your account may not have permission to edit this table.' } : null);
+    } else {
+      error = (await sb.from(table).insert(payload)).error;
+    }
+    if (error) { $('formError').textContent = error.message; return; }
+    $('formDlg').close();
+    loadTable(currentTab);
+  });
+
+  init();
+</script>
+</body>
+</html>
