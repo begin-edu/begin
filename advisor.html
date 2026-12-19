@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>AI Advisor | Begin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={darkMode:["selector","[data-theme=\"dark\"]"]}</script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="shared.js"></script>
+  <style>
+    html, body { overflow-x: clip; }
+    body {
+      background-image:
+        radial-gradient(520px 380px at 95% -4%, rgba(168, 85, 247, 0.18), transparent 65%),
+        radial-gradient(460px 380px at -12% 40%, rgba(99, 102, 241, 0.12), transparent 65%);
+      background-repeat: no-repeat;
+    }
+    [data-theme="light"] body { background-color: #f8f7ff; }
+    /* ===== App shell: header on top, chat fills the rest ===== */
+    #nav { flex: 0 0 auto; position: relative; z-index: 40; padding-top: env(safe-area-inset-top, 0px); }
+    #nav header { position: relative; padding-top: 6px; padding-bottom: 6px; }
+    header nav { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    header nav::-webkit-scrollbar { display: none; }
+    header nav a { flex: 0 0 auto; white-space: nowrap; }
+    html.kb header nav { display: none; }            /* more room while typing on mobile */
+    #appMain { height: var(--main-h, 78vh); min-height: 0; display: flex; flex-direction: column; width: 100%; max-width: 48rem; margin: 0 auto; padding: 12px; }
+    @media (max-width: 767.98px) {
+      #appMain { max-width: none; padding: 0; }
+      .panel { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+      #nav header { padding-left: 12px; padding-right: 12px; }
+      .field input { font-size: 16px; }              /* prevents iOS zoom-on-focus */
+    }
+
+    /* ===== Chat panel ===== */
+    .panel {
+      display: flex; flex-direction: column; overflow: hidden; flex: 1 1 auto; min-height: 0; width: 100%; max-width: none;
+      background: linear-gradient(180deg, rgba(24, 14, 46, 0.85), rgba(12, 8, 26, 0.85));
+      border: 1px solid rgba(192, 132, 252, 0.28);
+      border-radius: 26px;
+      box-shadow: 0 18px 50px -20px rgba(124, 58, 237, 0.55);
+    }
+    [data-theme="light"] .panel {
+      background: linear-gradient(180deg, #ffffff, #f8f4ff);
+      border: 1.5px solid #dccdf8;
+      box-shadow: 0 18px 44px -20px rgba(124, 58, 237, 0.35);
+    }
+
+    /* Header */
+    .bar { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid rgba(192, 132, 252, 0.22); }
+    [data-theme="light"] .bar { border-bottom-color: #e7ddfa; }
+    .icon-btn {
+      width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; cursor: pointer;
+      border-radius: 12px; border: 1px solid rgba(192, 132, 252, 0.35); background: rgba(168, 85, 247, 0.1); color: #d8b4fe;
+    }
+    [data-theme="light"] .icon-btn { background: #fff; border-color: #d9c9f7; color: #7e22ce; }
+    .icon-btn:hover { border-color: #a855f7; }
+    .brand-ico {
+      width: 46px; height: 46px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%;
+      background: linear-gradient(135deg, #b794f6, #7c3aed); color: #fff;
+      box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.18), 0 8px 18px -6px rgba(124, 58, 237, 0.7);
+    }
+    .ttl { min-width: 0; flex: 1; }
+    .ttl h1 { font-size: 1.08rem; font-weight: 800; line-height: 1.2; margin: 0; }
+    [data-theme="light"] .ttl h1 { color: #2d195e; }
+    .ttl p { margin: 2px 0 0; font-size: 0.74rem; line-height: 1.3; display: flex; align-items: flex-start; gap: 6px; color: #a79bc7; white-space: normal; overflow-wrap: anywhere; }
+    [data-theme="light"] .ttl p { color: #7d748f; }
+    .dot-on { margin-top: 4px; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); flex: 0 0 auto; }
+    .new-btn {
+      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px; cursor: pointer;
+      font-weight: 700; font-size: 0.82rem; color: #fff; border: none;
+      background: linear-gradient(135deg, #a855f7, #7c3aed); box-shadow: 0 8px 18px -8px rgba(147, 51, 234, 0.8);
+    }
+    .new-btn:active { transform: scale(0.98); }
+    @media (max-width: 399px) { .new-btn .lbl { display: none; } .new-btn { padding: 11px; } }
+
+    /* Chips */
+    .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 10px 14px; -webkit-overflow-scrolling: touch; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto; white-space: nowrap; cursor: pointer; font-size: 0.8rem; font-weight: 500;
+      padding: 7px 13px; border-radius: 999px; color: #e9d5ff;
+      background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(192, 132, 252, 0.35);
+    }
+    .chip:hover { border-color: #c084fc; }
+    [data-theme="light"] .chip { background: #fff; border-color: #d9c9f7; color: #46366f; }
+    [data-theme="light"] .chip:hover { border-color: #a855f7; }
+    .top-chips { border-bottom: 1px solid rgba(192, 132, 252, 0.16); }
+    [data-theme="light"] .top-chips { border-bottom-color: #eee6fc; }
+
+    /* Messages */
+    #chat { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 14px; display: flex; flex-direction: column; gap: 16px; scroll-behavior: smooth; }
+    .msg { display: flex; gap: 10px; align-items: flex-end; max-width: 100%; min-width: 0; }
+    .msg.me { justify-content: flex-end; }
+    .msg .col { display: flex; flex-direction: column; gap: 4px; max-width: 86%; min-width: 0; }
+    .msg.me .col { align-items: flex-end; }
+    .av {
+      width: 32px; height: 32px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; margin-bottom: 22px;
+      background: linear-gradient(135deg, #b794f6, #7c3aed); box-shadow: 0 6px 14px -6px rgba(124, 58, 237, 0.8);
+    }
+    .bubble { padding: 12px 16px; font-size: 0.93rem; line-height: 1.6; word-break: break-word; overflow-wrap: anywhere; }
+    .msg.ai .bubble {
+      border-radius: 20px 20px 20px 6px; color: #f3eaff;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(168, 85, 247, 0.10));
+      border: 1px solid rgba(192, 132, 252, 0.26);
+    }
+    [data-theme="light"] .msg.ai .bubble { color: #1b0e3a; background: linear-gradient(145deg, #f8f3ff, #eee4ff); border: 1.5px solid #dccdf8; }
+    .msg.me .bubble {
+      border-radius: 20px 20px 6px 20px; color: #fff;
+      background: linear-gradient(135deg, #9d4df0, #7a35d6); box-shadow: 0 10px 22px -12px rgba(124, 58, 237, 0.9);
+    }
+    .meta { font-size: 0.72rem; color: #9d92bd; padding: 0 4px; }
+    [data-theme="light"] .meta { color: #8a80a3; }
+    .acts { display: flex; gap: 2px; margin-top: 2px; }
+    .act { width: 32px; height: 30px; display: grid; place-items: center; border: 0; background: transparent; border-radius: 8px; cursor: pointer; color: #9d92bd; }
+    .act:hover { background: rgba(168, 85, 247, 0.14); color: #c084fc; }
+    .act.on { color: #a855f7; background: rgba(168, 85, 247, 0.18); }
+    .bubble strong { font-weight: 700; }
+    .fresh { animation: rise 0.28s ease both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+    /* Typing dots */
+    .typing { display: inline-flex; gap: 5px; padding: 4px 2px; }
+    .typing i { width: 7px; height: 7px; border-radius: 50%; background: #a78bfa; opacity: 0.4; animation: blink 1.1s infinite ease-in-out; }
+    .typing i:nth-child(2) { animation-delay: 0.15s; }
+    .typing i:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: 0.35; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+
+    /* Footer: follow-up chips + input */
+    .follow { border-top: 1px solid rgba(192, 132, 252, 0.16); padding: 8px 14px 6px; }
+    [data-theme="light"] .follow { border-top-color: #eee6fc; }
+    .follow .chip { font-size: 0.76rem; padding: 6px 12px; }
+    .composer { padding: 6px 14px calc(12px + env(safe-area-inset-bottom, 0px)); }
+    .field {
+      display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 18px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05); border: 1.5px solid rgba(192, 132, 252, 0.4);
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    [data-theme="light"] .field { background: #fff; border-color: #d3c0f4; }
+    .field:focus-within { border-color: #a855f7; box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.18), 0 0 24px -6px rgba(168, 85, 247, 0.6); }
+    .field input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; font-size: 0.95rem; padding: 9px 0; color: inherit; }
+    .field input::placeholder { color: #9d92bd; }
+    .send {
+      width: 42px; height: 42px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; border: 0; cursor: pointer; color: #fff;
+      background: linear-gradient(135deg, #b169f5, #7c3aed); box-shadow: 0 8px 18px -8px rgba(147, 51, 234, 0.9);
+    }
+    .send:disabled { opacity: 0.55; cursor: default; }
+
+    /* ===== Context status badge ===== */
+    .ctx { display: flex; align-items: center; gap: 8px; margin: 8px 14px 0; padding: 7px 12px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; line-height: 1.35; flex: 0 0 auto; }
+    .ctx-txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .ctx-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+    .ctx.general { background: rgba(251, 146, 60, 0.12); border: 1px solid rgba(251, 146, 60, 0.4); color: #fdba74; }
+    .ctx.general .ctx-dot { background: #fb923c; }
+    .ctx.tailored { background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.4); color: #86efac; }
+    .ctx.tailored .ctx-dot { background: #22c55e; }
+    [data-theme="light"] .ctx.general { background: #fff4e8; border-color: #f7c79a; color: #9a4a06; }
+    [data-theme="light"] .ctx.tailored { background: #e9fbef; border-color: #a6e3bb; color: #166534; }
+    .ctx-link { flex: 0 0 auto; padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; text-decoration: none; color: #fff; background: linear-gradient(135deg, #a855f7, #7c3aed); }
+
+    /* ===== Evidence cards ===== */
+    .msg.ai .col.wide { max-width: 94%; }
+    .stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .ev-card { min-width: 0; max-width: 100%; padding: 13px 14px; border-radius: 18px; background: linear-gradient(145deg, rgba(255,255,255,0.07), rgba(168,85,247,0.10)); border: 1px solid rgba(192,132,252,0.3); color: #f3eaff; }
+    [data-theme="light"] .ev-card { background: #fff; border: 1.5px solid #dccdf8; color: #1b0e3a; box-shadow: 0 8px 20px -14px rgba(124,58,237,0.5); }
+    .ev-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .ev-title { font-weight: 800; font-size: 0.97rem; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+    .ev-tag { flex: 0 0 auto; font-size: 0.66rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+    .ev-tag.general { background: rgba(251,146,60,0.15); color: #fdba74; border: 1px solid rgba(251,146,60,0.4); }
+    .ev-tag.tailored { background: rgba(34,197,94,0.14); color: #86efac; border: 1px solid rgba(34,197,94,0.4); }
+    [data-theme="light"] .ev-tag.general { background: #fff4e8; color: #9a4a06; border-color: #f7c79a; }
+    [data-theme="light"] .ev-tag.tailored { background: #e9fbef; color: #166534; border-color: #a6e3bb; }
+    .ev-grid { display: grid; gap: 9px; margin: 11px 0 0; }
+    .ev-row { min-width: 0; }
+    .ev-row dt { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #c084fc; }
+    [data-theme="light"] .ev-row dt { color: #7e22ce; }
+    .ev-row dd { margin: 2px 0 0; font-size: 0.87rem; line-height: 1.5; overflow-wrap: anywhere; }
+    .ev-row.nf dd { opacity: 0.75; font-style: italic; }
+    .ev-actions { display: flex; flex-wrap: nowrap; gap: 8px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .ev-actions::-webkit-scrollbar { display: none; }
+    .ev-actions .chip { font-size: 0.76rem; padding: 6px 12px; }
+    .ev-actions .chip:disabled { opacity: 0.6; cursor: default; }
+    .toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 8px); max-width: 88vw; padding: 10px 16px; border-radius: 999px; background: #2d195e; color: #fff; font-size: 0.82rem; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; z-index: 60; text-align: center; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .toast { transition: none; }
+      .fresh { animation: none; }
+      .typing i { animation: none; opacity: 0.7; }
+      #chat { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#030712] dark:text-slate-50">
+  <div id="nav"></div>
+  <main id="appMain">
+
+    <!-- History drawer (unchanged behavior) -->
+    <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="hidden fixed inset-0 z-40 bg-black/60"></div>
+    <aside id="historyDrawer" class="hidden fixed top-0 left-0 bottom-0 z-50 w-72 max-w-[82vw] bg-white dark:bg-slate-950 border-r border-purple-200 dark:border-purple-900/50 p-4 flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-purple-200/60 dark:border-purple-900/40">
+        <span class="font-bold text-sm text-purple-600 dark:text-purple-400">Chat history</span>
+        <button onclick="toggleDrawer(false)" class="text-xl leading-none px-2">&times;</button>
+      </div>
+      <button onclick="newChat();toggleDrawer(false)" class="mt-3 w-full bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold py-2.5 rounded-xl transition">+ New conversation</button>
+      <div id="historyList" class="mt-3 flex-1 overflow-y-auto space-y-1.5"></div>
+      <button onclick="clearHistory()" class="mt-3 w-full text-xs py-2 rounded-xl border border-red-200 dark:border-red-900/40 text-red-500 hover:bg-red-500/10 transition">Clear all history</button>
+    </aside>
+
+    <section id="panel" class="panel">
+      <div class="bar">
+        <button class="icon-btn" onclick="toggleDrawer()" aria-label="Chat history" title="Chat history">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <span class="brand-ico" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="9" width="14" height="10" rx="4"/><path d="M12 9V6"/><circle cx="12" cy="4.8" r="1.2"/><circle cx="9.5" cy="14" r=".7" fill="#fff"/><circle cx="14.5" cy="14" r=".7" fill="#fff"/></svg>
+        </span>
+        <div class="ttl">
+          <h1>Begin AI Advisor</h1>
+          <p><span class="dot-on"></span>Online · Education &amp; Career Mentor</p>
+        </div>
+        <button class="new-btn" onclick="newChat()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span class="lbl">New Chat</span>
+        </button>
+      </div>
+
+      <div class="chips top-chips">
+        <button class="chip" onclick="quickAsk('Build me a step-by-step roadmap for fully funded scholarships and summer programs')">✨ Scholarship roadmap</button>
+        <button class="chip" onclick="quickAsk('Give me a study strategy and score targets for SAT, ACT, IELTS, TOEFL, and AP exams')">📚 Academic exams guide</button>
+        <button class="chip" onclick="quickAsk('Which active opportunities on Begin fit my profile and quiz results right now?')">🚀 Begin opportunities</button>
+        <button class="chip" onclick="quickAsk('Analyze my Field Match Quiz results and suggest majors, extracurriculars, and scholarships')">🎯 Major &amp; Career quiz</button>
+      </div>
+
+      <div id="ctxBadge" class="ctx general" role="status"><span class="ctx-dot"></span><span class="ctx-txt">General match — complete Quiz for tailored fit</span><a class="ctx-link" href="quiz.html">Take quiz</a></div>
+
+      <div id="chat" aria-live="polite"></div>
+
+      <div class="chips follow">
+        <button class="chip" onclick="quickAsk('What are the upcoming deadlines I should know about?')">Show deadlines 📅</button>
+        <button class="chip" onclick="quickAsk('How do I apply? Give me the steps.')">How to apply? 📝</button>
+        <button class="chip" onclick="quickAsk('Give me a study plan and score targets for IELTS')">Ask about IELTS 📚</button>
+      </div>
+
+      <form id="f" class="composer">
+        <div class="field">
+          <input id="q" dir="auto" maxlength="1200" autocomplete="off" placeholder="Ask about education, career, exams, scholarships...">
+          <button id="go" class="send" type="submit" aria-label="Send">
+            <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </form>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // IMPORTANT: this must be the real function slug shown in the Supabase Test window title ("quick-responder")
+    const FN = 'quick-responder';
+    const SUPABASE_PROJECT_URL = 'https://vhgdiwrnvjfxplhcdulw.supabase.co';
+    const PUBLIC_KEY = 'sb_publishable_0GpN4dmQn-b8CHxg_DovTg_rzzUoEaw';
+    const STORAGE_KEY = 'begin_advisor_chats_v2';
+    const QUIZ_STORAGE_KEY = 'begin_latest_quiz_result_v1';
+    const WELCOME = 'Hi! I am the Begin AI Advisor. I use your "Planner" profile, deadlines, and Field Match Quiz results when available, and I can help you with education, career pathways, academic exams (SAT, ACT, IELTS, TOEFL, AP), scholarships, and activities on Begin.';
+
+    const ADVISOR_SYSTEM_PROMPT = `You are the official AI Advisor for Begin, a student platform focused strictly on education, career and major guidance, academic exams, scholarships, and student activities/opportunities.
+
+Language & Respect Rules:
+- Always reply in the exact language or style the student uses (such as Arabic, Egyptian Arabic, Franco-Arabic, English, or any other language they speak), with warmth, clarity, and respect.
+- Never use rude, disrespectful, sarcastic, or inappropriate language under any circumstances.
+- If the student uses profanity, insults, disrespectful words, or asks for prohibited, harmful, or abusive content: decline calmly, politely, and firmly in one or two short sentences without lecturing or mirroring bad language, and invite them to ask about education, career, or student activities.
+
+Strict Scope Rule:
+- Only answer questions related to Begin's scope: education, study planning, majors, career paths, skills, standardized/school exams, scholarships, internships, competitions, volunteering, and extracurricular activities.
+- If a question is outside education, career, or student activities/opportunities, politely decline in the user's language and steer them back to study, career, or Begin opportunities.
+
+Quiz & Opportunities Context:
+- Whenever the student's Field Match Quiz results are provided in the context, use them directly to explain their strengths, majors, career directions, and matching opportunities on Begin.
+- Highlight relevant active opportunities from Begin with organizer, field, funding, and deadline whenever applicable.`;
+
+    const AVATAR = '<span class="av" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="9" width="14" height="10" rx="4"/><path d="M12 9V6"/><circle cx="12" cy="4.8" r="1.2"/><circle cx="9.5" cy="14" r=".7" fill="#fff"/><circle cx="14.5" cy="14" r=".7" fill="#fff"/></svg></span>';
+    const ICON_UP = '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>';
+    const ICON_DOWN = '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>';
+    const ICON_COPY = '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+
+    let chats = [];
+    let activeId = null;
+    let oppsContext = '';
+    let quizContext = '';
+    let quizTop = null;
+    let plannerContext = '';
+    let plannerCount = 0;
+
+    /* ---------- layout: chat height = visible viewport below the header (keyboard-safe); footer stays below ---------- */
+    const isMobile = () => window.matchMedia('(max-width: 767.98px)').matches;
+    function fitApp() {
+      const vv = window.visualViewport;
+      const vh = Math.round((vv && vv.height) || window.innerHeight);
+      const main = $('appMain');
+      const top = main ? main.getBoundingClientRect().top + window.scrollY : 0;
+      document.documentElement.style.setProperty('--main-h', Math.max(360, vh - top) + 'px');
+    }
+    window.addEventListener('resize', fitApp);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        fitApp();
+        if (document.documentElement.classList.contains('kb')) window.scrollTo(0, 0);
+      });
+    }
+    if (window.ResizeObserver) new ResizeObserver(fitApp).observe($('nav'));   // header / footer injected later by shared.js
+    $('q').addEventListener('focus', () => {
+      if (isMobile()) document.documentElement.classList.add('kb');
+      setTimeout(() => { fitApp(); if (isMobile()) window.scrollTo(0, 0); }, 120);
+    });
+    $('q').addEventListener('blur', () => setTimeout(() => { document.documentElement.classList.remove('kb'); fitApp(); }, 150));
+
+    function toggleDrawer(force) {
+      const d = $('historyDrawer');
+      const b = $('drawerBackdrop');
+      const show = typeof force === 'boolean' ? force : d.classList.contains('hidden');
+      d.classList.toggle('hidden', !show);
+      b.classList.toggle('hidden', !show);
+    }
+
+    function loadChats() {
+      try {
+        chats = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        if (!Array.isArray(chats)) chats = [];
+      } catch {
+        chats = [];
+      }
+      if (!chats.length) createChatObject();
+      else activeId = chats[0].id;
+    }
+
+    function saveChats() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(chats.slice(0, 30)));
+      } catch (_) {}
+    }
+
+    function createChatObject() {
+      const c = {
+        id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title: 'New conversation',
+        updatedAt: Date.now(),
+        messages: [{ role: 'assistant', text: WELCOME, t: Date.now() }]
+      };
+      chats.unshift(c);
+      activeId = c.id;
+      saveChats();
+      return c;
+    }
+
+    function getActive() {
+      return chats.find(c => c.id === activeId) || chats[0] || createChatObject();
+    }
+
+    function deleteSingleChat(id, e) {
+      e.stopPropagation();
+      chats = chats.filter(c => c.id !== id);
+      if (!chats.length) createChatObject();
+      else if (activeId === id) activeId = chats[0].id;
+      saveChats();
+      renderHistoryList();
+      renderMessages();
+    }
+
+    function renderHistoryList() {
+      const box = $('historyList');
+      if (!box) return;
+      box.innerHTML = chats.map(c => {
+        const active = c.id === activeId;
+        const date = new Date(c.updatedAt || Date.now()).toLocaleDateString();
+        return `
+          <div onclick="selectChat('${c.id}');toggleDrawer(false)" class="group flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition ${active ? 'bg-purple-600 text-white' : 'hover:bg-purple-50 dark:hover:bg-purple-950/50 text-slate-700 dark:text-slate-200'}">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold truncate">${esc(c.title || 'Conversation')}</p>
+              <p class="text-[10px] ${active ? 'text-purple-200' : 'text-slate-400'}">${date}</p>
+            </div>
+            <button onclick="deleteSingleChat('${c.id}', event)" title="Delete" class="text-xs opacity-70 hover:opacity-100 px-1.5">&times;</button>
+          </div>`;
+      }).join('');
+    }
+
+    // Turns the model's text into clean display text: no stars, hashes, dashes-as-bullets or underscores
+    function formatAdvisorText(raw) {
+      let t = esc(String(raw || '')).replace(/\r/g, '').replace(/\[\[\s*\/?\s*CARD\s*\]\]/gi, '');
+      t = t.replace(/^\s*([-*_=]\s*){3,}\s*$/gm, '');
+      t = t.replace(/^\s{0,3}#{1,6}\s+(.*)$/gm, '**$1**');
+      t = t.replace(/^\s*[-*+]\s+/gm, '\u2022 ');
+      t = t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      t = t.replace(/__(.+?)__/g, '<strong>$1</strong>');
+      t = t.replace(/(^|[\s(])\*([^*\n]+?)\*(?=[\s).,!?:;]|$)/gm, '$1$2');
+      t = t.replace(/(^|[\s(])_([^_\n]+?)_(?=[\s).,!?:;]|$)/gm, '$1$2');
+      t = t.replace(/`+/g, '');
+      t = t.replace(/\*+/g, '');
+      t = t.replace(/\n{3,}/g, '\n\n').trim();
+      return t.replace(/\n/g, '<br>');
+    }
+
+    function fmtTime(t) {
+      if (!t) return '';
+      try { return new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch { return ''; }
+    }
+
+    /* ---------- Evidence cards: parse the model's [[CARD]] blocks, fall back to plain text ---------- */
+    const CARD_FIELDS = [
+      ['title', /^title$/i],
+      ['why', /^(why it fits|evidence|why)\b/i],
+      ['output', /^(tangible output|output)\b/i],
+      ['proof', /^(1[\s-]*week proof step|one[\s-]*week proof step|proof step|proof)\b/i],
+      ['missing', /^(missing info|missing information|missing|unknown)\b/i]
+    ];
+
+    function parseCardBody(body) {
+      const card = { title: '', why: '', output: '', proof: '', missing: '' };
+      let cur = null, hit = 0;
+      body.split('\n').forEach(line => {
+        const raw = line.trim();
+        if (!raw) return;
+        const m = /^[\-\u2022*\s]*([^:\uFF1A]{2,40})[:\uFF1A]\s*(.*)$/.exec(raw);
+        if (m) {
+          const f = CARD_FIELDS.find(([, re]) => re.test(m[1].trim()));
+          if (f) { cur = f[0]; card[cur] = m[2].trim(); hit++; return; }
+        }
+        if (cur) card[cur] = (card[cur] + ' ' + raw).trim();
+      });
+      if (!hit) return null;
+      if (!card.title) card.title = 'Recommendation';
+      return card;
+    }
+
+    function parseCards(raw) {
+      const s = String(raw || '');
+      const re = /\[\[\s*CARD\s*\]\]([\s\S]*?)\[\[\s*\/\s*CARD\s*\]\]/gi;
+      const cards = [];
+      let m, first = -1, last = 0;
+      while ((m = re.exec(s))) {
+        const c = parseCardBody(m[1]);
+        if (!c) continue;
+        if (first < 0) first = m.index;
+        last = re.lastIndex;
+        cards.push(c);
+      }
+      if (!cards.length) return { cards: [], intro: s, outro: '' };
+      return { cards, intro: s.slice(0, first), outro: s.slice(last) };
+    }
+
+    function evCardHtml(card, idx, ci, ctx) {
+      const tag = ctx === 'tailored' ? 'Tailored' : 'General match';
+      const row = (label, val, fallback) => {
+        const has = val && val.trim();
+        return `<div class="ev-row ${has ? '' : 'nf'}"><dt>${label}</dt><dd>${esc(has ? val.trim() : fallback)}</dd></div>`;
+      };
+      const none = /^(none|n\/a|no)\.?$/i.test((card.missing || '').trim());
+      return `<article class="ev-card" aria-label="Recommendation">
+        <div class="ev-head"><div class="ev-title" dir="auto">${esc(card.title)}</div><span class="ev-tag ${ctx === 'tailored' ? 'tailored' : 'general'}">${tag}</span></div>
+        <dl class="ev-grid" dir="auto">
+          ${row('Why it fits (Evidence)', card.why, 'General match: based on your question, not on Quiz or Planner data.')}
+          ${row('Tangible output', card.output, 'Not specified. Ask for a draft, prototype or tracker idea.')}
+          ${row('1-week proof step', card.proof, 'Not specified. Ask for a small test you can finish this week.')}
+          ${row('Missing info', none ? '' : card.missing, 'Eligibility, funding and deadline are not confirmed. Check the official page.')}
+        </dl>
+        <div class="ev-actions">
+          <button class="chip" data-act="card" data-k="planner" data-i="${idx}" data-c="${ci}">Add to Planner</button>
+          <button class="chip" data-act="card" data-k="eligibility" data-i="${idx}" data-c="${ci}">Check eligibility</button>
+          <button class="chip" data-act="card" data-k="outline" data-i="${idx}" data-c="${ci}">Draft outline</button>
+        </div>
+      </article>`;
+    }
+
+    function renderMessages(animateLast) {
+      const box = $('chat');
+      const cur = getActive();
+      box.innerHTML = '';
+      cur.messages.forEach((m, idx) => {
+        const me = m.role === 'user';
+        const row = document.createElement('div');
+        row.className = 'msg ' + (me ? 'me' : 'ai') + (animateLast && idx === cur.messages.length - 1 ? ' fresh' : '');
+        const time = fmtTime(m.t);
+        if (me) {
+          row.innerHTML = `<div class="col"><div class="bubble" dir="auto">${esc(m.text).replace(/\n/g, '<br>')}</div>${time ? `<div class="meta">${time}</div>` : ''}</div>`;
+        } else {
+          const parsed = parseCards(m.text);
+          const ctx = m.ctx || ctxState();
+          let body;
+          if (parsed.cards.length) {
+            const intro = parsed.intro.trim(), outro = parsed.outro.trim();
+            body = `<div class="stack">
+              ${intro ? `<div class="bubble" dir="auto">${formatAdvisorText(intro)}</div>` : ''}
+              ${parsed.cards.map((c, ci) => evCardHtml(c, idx, ci, ctx)).join('')}
+              ${outro ? `<div class="bubble" dir="auto">${formatAdvisorText(outro)}</div>` : ''}
+            </div>`;
+          } else {
+            body = `<div class="bubble" dir="auto">${formatAdvisorText(m.text)}</div>`;
+          }
+          row.innerHTML = `${AVATAR}<div class="col ${parsed.cards.length ? 'wide' : ''}">${body}
+            <div class="meta">${time ? time + ' · ' : ''}AI Advisor</div>
+            <div class="acts">
+              <button class="act ${m.fb === 'up' ? 'on' : ''}" data-act="up" data-i="${idx}" aria-label="Helpful answer" title="Helpful">${ICON_UP}</button>
+              <button class="act ${m.fb === 'down' ? 'on' : ''}" data-act="down" data-i="${idx}" aria-label="Not helpful" title="Not helpful">${ICON_DOWN}</button>
+              <button class="act" data-act="copy" data-i="${idx}" aria-label="Copy answer" title="Copy">${ICON_COPY}</button>
+            </div></div>`;
+        }
+        box.appendChild(row);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function showTyping() {
+      const row = document.createElement('div');
+      row.id = 'typingRow';
+      row.className = 'msg ai fresh';
+      row.innerHTML = `${AVATAR}<div class="col"><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div></div>`;
+      $('chat').appendChild(row);
+      $('chat').scrollTop = $('chat').scrollHeight;
+    }
+
+    /* ---------- feedback + copy ---------- */
+    async function copyText(t) {
+      try { await navigator.clipboard.writeText(t); }
+      catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = t; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (__) {}
+        ta.remove();
+      }
+    }
+
+    function sessionId() {
+      try {
+        let id = sessionStorage.getItem('begin_sid');
+        if (!id) { id = crypto.randomUUID(); sessionStorage.setItem('begin_sid', id); }
+        return id;
+      } catch (_) { return 'advisor'; }
+    }
+
+    function logFeedback(rating, idx, cur) {
+      try {
+        const prevUser = cur.messages.slice(0, idx).reverse().find(m => m.role === 'user');
+        Promise.resolve(SB.from('events').insert({
+          session_id: sessionId(),
+          event_type: 'advisor_feedback',
+          metadata: { rating, question: (prevUser ? prevUser.text : '').slice(0, 200) }
+        })).catch(() => {});
+      } catch (_) {}
+    }
+
+    let toastTimer;
+    function toast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    // Saves a "1-week proof step" task to the student's Planner (student_tasks). Falls back to copying the text.
+    async function addToPlanner(card, btn) {
+      btn.disabled = true;
+      const title = ('Proof step: ' + card.title).slice(0, 120);
+      try {
+        const { data: { session } } = await SB.auth.getSession();
+        if (!session) { toast('Sign in to save this to your Planner.'); btn.disabled = false; return; }
+        const due = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+        let res = await SB.from('student_tasks').insert({ user_id: session.user.id, title, due_date: due });
+        if (res.error) res = await SB.from('student_tasks').insert({ user_id: session.user.id, title });
+        if (res.error) throw res.error;
+        btn.textContent = 'Added ✓';
+        plannerCount += 1;
+        updateContextBadge();
+        toast('Added to your Planner (suggested due date: in 7 days).');
+      } catch (_) {
+        await copyText(title + (card.proof ? ' — ' + card.proof : ''));
+        toast('Could not add it automatically. It was copied, so you can paste it into your Planner.');
+        btn.disabled = false;
+      }
+    }
+
+    $('chat').addEventListener('click', async e => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const cur = getActive();
+      const m = cur.messages[Number(b.dataset.i)];
+      if (!m) return;
+      const act = b.dataset.act;
+
+      if (act === 'card') {
+        const card = parseCards(m.text).cards[Number(b.dataset.c)];
+        if (!card) return;
+        const kind = b.dataset.k;
+        if (kind === 'planner') return addToPlanner(card, b);
+        if (kind === 'eligibility') {
+          return quickAsk(`Check my eligibility for "${card.title}". Use only requirements you can confirm from Begin's listings. If something is unknown, tell me exactly what to verify on the official page instead of guessing.`);
+        }
+        if (kind === 'outline') {
+          return quickAsk(`Draft a short outline for: ${card.output || card.title} (for "${card.title}"). Mark any assumptions clearly.`);
+        }
+        return;
+      }
+
+      if (act === 'copy') {
+        await copyText(m.text.replace(/\[\[\s*\/?\s*CARD\s*\]\]/gi, ''));
+        b.classList.add('on');
+        setTimeout(() => b.classList.remove('on'), 1200);
+        return;
+      }
+      m.fb = m.fb === act ? null : act;
+      saveChats();
+      const wrap = b.parentElement;
+      wrap.querySelector('[data-act="up"]').classList.toggle('on', m.fb === 'up');
+      wrap.querySelector('[data-act="down"]').classList.toggle('on', m.fb === 'down');
+      if (m.fb) logFeedback(m.fb, Number(b.dataset.i), cur);
+    });
+
+    function selectChat(id) {
+      activeId = id;
+      renderHistoryList();
+      renderMessages();
+    }
+
+    function newChat() {
+      createChatObject();
+      renderHistoryList();
+      renderMessages();
+    }
+
+    function clearHistory() {
+      if (!confirm('Delete all saved conversations?')) return;
+      chats = [];
+      createChatObject();
+      renderHistoryList();
+      renderMessages();
+      toggleDrawer(false);
+    }
+
+    function quickAsk(text) {
+      $('q').value = text;
+      if (typeof $('f').requestSubmit === 'function') {
+        $('f').requestSubmit();
+      } else {
+        $('f').dispatchEvent(new Event('submit', { cancelable: true }));
+      }
+    }
+
+    async function loadQuizContext() {
+      let result = null;
+      try {
+        const localRaw = localStorage.getItem(QUIZ_STORAGE_KEY);
+        if (localRaw) result = JSON.parse(localRaw);
+      } catch (_) {}
+
+      try {
+        const { data: { session } } = await SB.auth.getSession();
+        const metaResult = session?.user?.user_metadata?.latest_quiz_result;
+        if (metaResult && (!result || new Date(metaResult.completed_at) > new Date(result.completed_at || 0))) {
+          result = metaResult;
+        }
+      } catch (_) {}
+
+      if (result && Array.isArray(result.top_fields) && result.top_fields.length) {
+        const lines = result.top_fields.map((f, idx) =>
+          `${idx + 1}. ${f.field}: ${f.match_percent}% (${f.tier})`
+        ).join('\n');
+        quizContext = `STUDENT FIELD MATCH QUIZ RESULTS (Completed: ${result.completed_at || 'Recently'}):\n${lines}`;
+        const f0 = result.top_fields[0];
+        quizTop = { field: f0.field, pct: f0.match_percent };
+      }
+    }
+
+    const ctxState = () => (quizContext || plannerCount > 0 ? 'tailored' : 'general');
+    function contextStatusLine() {
+      return ctxState() === 'tailored'
+        ? 'CONTEXT STATUS: TAILORED (student quiz and/or planner data is included below)'
+        : 'CONTEXT STATUS: GENERAL (no quiz or planner data available; label recommendations as General match)';
+    }
+
+    function updateContextBadge() {
+      const el = $('ctxBadge');
+      if (!el) return;
+      if (ctxState() === 'tailored') {
+        const parts = [];
+        if (quizTop) parts.push('Quiz: ' + quizTop.field + (quizTop.pct != null ? ' ' + quizTop.pct + '%' : ''));
+        else if (quizContext) parts.push('Quiz results');
+        if (plannerCount > 0) parts.push('Planner: ' + plannerCount + ' open item' + (plannerCount > 1 ? 's' : ''));
+        el.className = 'ctx tailored';
+        el.innerHTML = '<span class="ctx-dot"></span><span class="ctx-txt">Tailored to you · ' + esc(parts.join(' · ')) + '</span>';
+      } else {
+        el.className = 'ctx general';
+        el.innerHTML = '<span class="ctx-dot"></span><span class="ctx-txt">General match — complete Quiz for tailored fit</span><a class="ctx-link" href="quiz.html">Take quiz</a>';
+      }
+    }
+
+    // Reads open Planner items / saved deadlines: any localStorage key that looks like planner/deadline/task data,
+    // plus the signed-in student's open rows in Supabase "student_tasks". Nothing here is required; missing data is fine.
+    async function loadPlannerContext() {
+      const items = [];
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k || k === STORAGE_KEY || !/planner|deadline|task/i.test(k)) continue;
+          const v = JSON.parse(localStorage.getItem(k));
+          const arr = Array.isArray(v) ? v : (v && (v.items || v.tasks || v.deadlines)) || [];
+          if (!Array.isArray(arr)) continue;
+          arr.forEach(x => {
+            const title = x && (x.title || x.name || x.text);
+            if (!title || x.done || x.completed) return;
+            items.push({ title: String(title).slice(0, 80), due: x.due_date || x.due || x.deadline || x.date || null });
+          });
+        }
+      } catch (_) {}
+      try {
+        const { data: { session } } = await SB.auth.getSession();
+        if (session) {
+          const { data } = await SB.from('student_tasks').select('title,due_date,done')
+            .eq('user_id', session.user.id).eq('done', false)
+            .order('due_date', { ascending: true, nullsFirst: false }).limit(15);
+          (data || []).forEach(t => items.push({ title: String(t.title || '').slice(0, 80), due: t.due_date }));
+        }
+      } catch (_) {}
+      const seen = new Set();
+      const uniq = items.filter(x => x.title && !seen.has(x.title + '|' + x.due) && seen.add(x.title + '|' + x.due)).slice(0, 15);
+      plannerCount = uniq.length;
+      plannerContext = uniq.length
+        ? 'STUDENT PLANNER (open tasks & saved deadlines):\n' + uniq.map((x, i) => `${i + 1}. ${x.title}${x.due ? ' (Due: ' + x.due + ')' : ''}`).join('\n')
+        : '';
+    }
+
+    async function loadOpportunitiesContext() {
+      try {
+        const { data } = await SB
+          .from('opportunities')
+          .select('title,organizer,category,location,funding_type,deadline,description')
+          .eq('is_active', true)
+          .order('created_at', { ascending: false })
+          .limit(40);
+        if (data && data.length) {
+          oppsContext = 'ACTIVE OPPORTUNITIES ON BEGIN:\n' + data.map((o, idx) =>
+            `${idx + 1}. "${o.title}" | Organizer: ${o.organizer || 'N/A'} | Field: ${o.category || 'N/A'} | Location: ${o.location || 'Global'} | Funding: ${o.funding_type || 'N/A'} | Deadline: ${o.deadline || 'Open'} | Details: ${(o.description || '').slice(0, 160)}`
+          ).join('\n');
+        }
+      } catch (_) {}
+    }
+
+    function getSupabaseKey() {
+      return window.SUPABASE_ANON_KEY || window.ANON_KEY || SB?.supabaseKey || PUBLIC_KEY;
+    }
+
+    async function invokeDirectFunction(fnName, payload) {
+      const baseUrl = (SB?.supabaseUrl || SUPABASE_PROJECT_URL).replace(/\/+$/, '');
+      const anonKey = getSupabaseKey();
+
+      // Send the signed-in student's own token, so the function can load their profile, tasks and quiz results
+      let token = '';
+      try {
+        const { data: { session } } = await SB.auth.getSession();
+        token = session?.access_token || '';
+      } catch (_) {}
+
+      const headers = {
+        'Content-Type': 'application/json',
+        'apikey': anonKey,
+        'Authorization': 'Bearer ' + (token || anonKey)
+      };
+
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 60000) : null;
+
+      try {
+        const res = await fetch(`${baseUrl}/functions/v1/${fnName}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+          signal: controller?.signal
+        });
+
+        const rawText = await res.text();
+        let parsed = null;
+        try {
+          parsed = rawText ? JSON.parse(rawText) : null;
+        } catch (_) {}
+
+        if (!res.ok) {
+          const errMsg =
+            parsed?.error ||
+            parsed?.message ||
+            rawText?.slice(0, 240) ||
+            `HTTP ${res.status}`;
+          throw new Error(errMsg);
+        }
+
+        return parsed;
+      } catch (err) {
+        if (err?.name === 'AbortError') {
+          throw new Error('The advisor took too long to answer. Please try again.');
+        }
+        throw err;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    async function invokeAdvisorWithRetry(payload) {
+      let lastErrorMsg = '';
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const data = await invokeDirectFunction(FN, payload);
+          const answer = data?.answer ?? data?.reply ?? data?.message;
+          if (!answer) {
+            throw new Error(data?.error || 'Empty response from advisor');
+          }
+          return answer;
+        } catch (err) {
+          lastErrorMsg = err?.message || 'Request failed';
+          if (attempt === 0) {
+            await new Promise(r => setTimeout(r, 700));
+          }
+        }
+      }
+      throw new Error(lastErrorMsg || 'The advisor is unavailable right now.');
+    }
+
+    $('f').onsubmit = async e => {
+      e.preventDefault();
+      const t = $('q').value.trim();
+      if (!t || $('go').disabled) return;
+      $('q').value = '';
+
+      const cur = getActive();
+      if (cur.title === 'New conversation') {
+        cur.title = t.slice(0, 36) + (t.length > 36 ? '...' : '');
+      }
+      cur.messages.push({ role: 'user', text: t, t: Date.now() });
+      cur.updatedAt = Date.now();
+      saveChats();
+      renderHistoryList();
+      renderMessages(true);
+      showTyping();
+      $('go').disabled = true;
+
+      const fullSystemPrompt = [ADVISOR_SYSTEM_PROMPT, contextStatusLine(), quizContext, plannerContext, oppsContext]
+        .filter(Boolean)
+        .join('\n\n');
+
+      const apiMessages = [
+        { role: 'system', content: fullSystemPrompt },
+        ...cur.messages.slice(-16).map(m => ({
+          role: m.role === 'assistant' ? 'assistant' : 'user',
+          content: m.text
+        }))
+      ];
+
+      try {
+        const a = await invokeAdvisorWithRetry({ messages: apiMessages, message: t, systemPrompt: fullSystemPrompt, session_id: sessionId() });
+        cur.messages.push({ role: 'assistant', text: a, t: Date.now(), ctx: ctxState() });
+        cur.updatedAt = Date.now();
+        saveChats();
+      } catch (err) {
+        cur.messages.push({
+          role: 'assistant',
+          t: Date.now(),
+          text: `Advisor error: ${err?.message || 'The advisor is unavailable right now. Please try again in a moment.'}`
+        });
+        console.error(err);
+      }
+
+      $('go').disabled = false;
+      renderMessages(true);
+    };
+
+    (async () => {
+      await initShared();
+      fitApp();
+      setTimeout(fitApp, 300);
+      setTimeout(fitApp, 1200);
+      loadChats();
+      renderHistoryList();
+      updateContextBadge();
+      renderMessages();
+      await Promise.all([loadQuizContext(), loadPlannerContext(), loadOpportunitiesContext()]);
+      updateContextBadge();
+      renderMessages();
+    })();
+  </script>
+</body>
+</html>
