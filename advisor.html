@@ -17,6 +17,7 @@
   <style>
     html, body { overflow-x: clip; }
     body {
+      margin: 0;
       background-image:
         radial-gradient(520px 380px at 95% -4%, rgba(168, 85, 247, 0.18), transparent 65%),
         radial-gradient(460px 380px at -12% 40%, rgba(99, 102, 241, 0.12), transparent 65%);
@@ -177,11 +178,20 @@
       .msg .col { max-width: 90%; }
       .msg.ai .col.wide { max-width: 100%; }
       .panel.hide-on-chat .top-chips { display: none; }  /* quick topics only on a fresh chat */
+      .panel:not(.hide-on-chat) .follow { display: none; } /* follow-up chips only after the first question */
+      html.kb .follow { display: none; }
+      .ctx { margin: 6px 10px 0; padding: 5px 10px; font-size: 0.7rem; gap: 6px; }
+      .ctx-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ctx-link { display: none; }                       /* the badge text itself links to the quiz on phones */
+      .field { padding: 3px 4px 3px 14px; }
+      .field input { padding: 7px 0; }
+      .send { width: 38px; height: 38px; }
     }
 
     /* ===== Context status badge ===== */
     .ctx { display: flex; align-items: center; gap: 8px; margin: 8px 14px 0; padding: 7px 12px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; line-height: 1.35; flex: 0 0 auto; }
     .ctx-txt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    a.ctx-txt { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
     .ctx-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
     .ctx.general { background: rgba(251, 146, 60, 0.12); border: 1px solid rgba(251, 146, 60, 0.4); color: #fdba74; }
     .ctx.general .ctx-dot { background: #fb923c; }
@@ -266,7 +276,7 @@
         <button class="chip" onclick="quickAsk('Analyze my Field Match Quiz results and suggest majors, extracurriculars, and scholarships')">🎯 Major &amp; Career quiz</button>
       </div>
 
-      <div id="ctxBadge" class="ctx general" role="status"><span class="ctx-dot"></span><span class="ctx-txt">General match — complete Quiz for tailored fit</span><a class="ctx-link" href="quiz.html">Take quiz</a></div>
+      <div id="ctxBadge" class="ctx general" role="status"><span class="ctx-dot"></span><a class="ctx-txt" href="quiz.html">General match — complete Quiz for tailored fit</a><a class="ctx-link" href="quiz.html">Take quiz</a></div>
 
       <div id="chat" aria-live="polite"></div>
 
@@ -736,7 +746,7 @@ Quiz & Opportunities Context:
         el.innerHTML = '<span class="ctx-dot"></span><span class="ctx-txt">Tailored to you · ' + esc(parts.join(' · ')) + '</span>';
       } else {
         el.className = 'ctx general';
-        el.innerHTML = '<span class="ctx-dot"></span><span class="ctx-txt">General match — complete Quiz for tailored fit</span><a class="ctx-link" href="quiz.html">Take quiz</a>';
+        el.innerHTML = '<span class="ctx-dot"></span><a class="ctx-txt" href="quiz.html">General match — complete Quiz for tailored fit</a><a class="ctx-link" href="quiz.html">Take quiz</a>';
       }
     }
 
@@ -929,6 +939,9 @@ Quiz & Opportunities Context:
       await Promise.all([loadQuizContext(), loadPlannerContext(), loadOpportunitiesContext()]);
       updateContextBadge();
       renderMessages();
+      // The Dashboard can open the Advisor with a ready question: advisor.html?ask=...
+      const ask = new URLSearchParams(location.search).get('ask');
+      if (ask) { history.replaceState(null, '', location.pathname); quickAsk(ask.slice(0, 600)); }
     })();
   </script>
 </body>
