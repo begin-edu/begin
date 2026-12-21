@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Begin | Your First Step</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={darkMode:["selector","[data-theme=\"dark\"]"]}</script>
+  <style>
+    /* ================= Theme tokens ================= */
+    :root, [data-theme="dark"] {
+      --bg: #07040f; --ink: #f5f0ff; --muted: #cdbdf5; --card: rgba(255,255,255,0.055); --card-solid: #130c26;
+      --line: rgba(192,132,252,0.28); --lav: rgba(124,58,237,0.10); --purple: #b79bff; --btn: #7c3aed;
+      --stk-bg: #1c1233; --stk-ink: #f5f0ff; --shadow: 0 8px 22px -12px rgba(0,0,0,0.7);
+      --green-bg: rgba(16,185,129,0.16); --green-ink: #6ee7b7; --red: #fb7185; --amber: #fbbf24; --star: #f7c566;
+    }
+    [data-theme="light"] {
+      --bg: #f9f8f4; --ink: #18142f; --muted: #5b5675; --card: #ffffff; --card-solid: #ffffff;
+      --line: #e3deee; --lav: #f3edf9; --purple: #723fda; --btn: #7737f0;
+      --stk-bg: #ffffff; --stk-ink: #18142f; --shadow: 0 8px 20px -14px rgba(24,20,47,0.35);
+      --green-bg: #dff6ee; --green-ink: #0f766e; --red: #dc2626; --amber: #b45309; --star: #fbdfad;
+    }
+
+    /* ================= Base ================= */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: clip; }
+    body { margin: 0; min-height: 100vh; background-color: var(--bg); color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    [data-theme="dark"] body, body { background-image:
+        radial-gradient(520px 380px at 95% -4%, rgba(168,85,247,0.18), transparent 65%),
+        radial-gradient(460px 380px at -12% 34%, rgba(99,102,241,0.12), transparent 65%); background-repeat: no-repeat; }
+    [data-theme="light"] body { background-image: none; }
+    main { max-width: 64rem; margin: 0 auto; padding: 0 18px 0; overflow-x: clip; }
+    #beginFooter { margin-top: 0 !important; }   /* the closing band sits flush on the site footer */
+    h1, h2, h3, p { margin: 0; }
+    h2.sec { font-size: 1.35rem; font-weight: 900; letter-spacing: 0.01em; text-transform: uppercase; }
+    p { line-height: 1.55; color: var(--muted); }
+    a { color: inherit; }
+    .hand { font-family: "Snell Roundhand", "Bradley Hand", "Segoe Print", "Segoe Script", "Chalkboard SE", "Comic Sans MS", cursive; }
+    .bg-purple-600 { background-color: #9333ea !important; color: #fff !important; border: none !important; text-decoration: none; }
+    .bg-purple-600:hover { background-color: #7e22ce !important; }
+
+    /* ================= Header (injected by shared.js): logo untouched, tabs in one scrollable row ================= */
+    #nav { position: sticky; top: 0; z-index: 40; }
+    header { position: sticky; top: 0; z-index: 40; background-color: rgba(7,4,15,0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(168,85,247,0.3); padding: 8px 16px; }
+    [data-theme="light"] header { background-color: rgba(249,248,244,0.92); border-bottom-color: #e3deee; }
+    header button { border-radius: 10px; padding: 6px 14px; font-weight: 600; cursor: pointer; }
+    header nav { display: flex; flex-wrap: nowrap; gap: 8px; margin-top: 8px; overflow-x: auto; overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none; margin-right: -16px; padding: 2px 16px 4px 0; }
+    header nav::-webkit-scrollbar { display: none; }
+    header nav a { flex: 0 0 auto; white-space: nowrap; display: inline-block; padding: 6px 12px; border-radius: 9999px; text-decoration: none; color: #e9d5ff; font-size: 14px; }
+    header nav a.bg-purple-600 { box-shadow: 0 0 0 3px rgba(147,51,234,0.25), 0 4px 14px rgba(147,51,234,0.35); }
+    [data-theme="light"] header nav a:not(.bg-purple-600) { color: #5b5675; }
+
+    /* ================= Stickers ================= */
+    .stk { position: absolute; z-index: 2; background: var(--stk-bg); color: var(--stk-ink); border: 1px solid var(--line); border-radius: 10px;
+      padding: 5px 10px; font-weight: 800; font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap;
+      box-shadow: var(--shadow); transform: rotate(var(--r, 0deg)); pointer-events: none; }
+    .stk.plain { background: none; border: 0; box-shadow: none; padding: 0; line-height: 1.15; text-align: left; white-space: normal; }
+    .stk.hnd { text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.03em; }
+    .bolt { color: #f59e0b; }
+    .sparkle { color: var(--purple); }
+
+    /* ================= Buttons / pills ================= */
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 999px; font-weight: 700; font-size: 0.95rem; text-decoration: none; cursor: pointer; border: 1.5px solid transparent; transition: transform 0.15s ease; }
+    .btn:active { transform: scale(0.98); }
+    .btn.primary { background: var(--btn); color: #fff; box-shadow: 0 10px 22px -10px rgba(119,55,240,0.8); }
+    .btn.ghost { background: var(--card); color: var(--ink); border-color: var(--line); }
+    .pill { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: var(--card); border: 1px solid var(--line); color: var(--ink); }
+    .pill.tag { background: var(--lav); color: var(--purple); border-color: transparent; }
+    .link { font-weight: 800; font-size: 0.85rem; color: var(--purple); text-decoration: none; }
+
+    /* ================= Cards ================= */
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; box-shadow: var(--shadow); position: relative; min-width: 0; }
+    a.card { display: block; text-decoration: none; color: inherit; transition: transform 0.15s ease, border-color 0.15s ease; }
+    a.card:hover { transform: translateY(-2px); border-color: var(--purple); }
+    .card h3 { font-size: 1.15rem; font-weight: 800; line-height: 1.25; color: var(--ink); }
+    section.blk { padding: 34px 0; }
+    section.band { position: relative; isolation: isolate; padding: 34px 0; }
+    section.band::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: var(--lav); }   /* full-width tint on every screen */
+    .sec-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between; margin-bottom: 16px; }
+
+    /* ================= Hero ================= */
+    .hero { position: relative; text-align: center; padding: 70px 2px 96px; }
+    .hero .kick { margin: 0 auto 14px; }
+    .hero h1 { font-size: clamp(2.05rem, 9.6vw, 3.6rem); font-weight: 900; line-height: 1.06; letter-spacing: -0.025em; color: var(--ink); }
+    .hero h1 .love { position: relative; display: inline-block; color: var(--purple); font-style: italic; font-weight: 700; }
+    .hero h1 .love svg { position: absolute; left: 0; right: 0; bottom: -8px; width: 100%; height: 12px; }
+    .hero h1 .sp { position: absolute; right: -22px; top: -8px; font-size: 0.45em; }
+    .hero .sub { max-width: 34rem; margin: 22px auto 0; font-size: 0.98rem; }
+    .hero .ctas { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+    .hero .st-a { top: 12px; left: 0; --r: -8deg; }
+    .hero .st-b { top: 6px; right: 2px; --r: 8deg; }
+    .hero .st-c { bottom: 40px; left: 4px; --r: -10deg; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; }
+    .hero .plane { position: absolute; right: 4px; bottom: 54px; width: 84px; z-index: 1; }
+    .hero .star { position: absolute; right: 38px; bottom: 6px; width: 54px; z-index: 1; transform: rotate(14deg); }
+    .chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+
+    /* ================= Next move ================= */
+    .vibe { position: relative; display: inline-block; width: 64px; height: 64px; vertical-align: middle; margin-right: 6px; transform: rotate(-12deg); }
+    .vibe svg { width: 100%; height: 100%; }
+    .vibe span { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 0.55rem; font-weight: 900; line-height: 1.05; color: #18142f; letter-spacing: 0.04em; }
+    .ask-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .ask-line { margin-top: 8px; font-size: 0.9rem; overflow-wrap: anywhere; }
+    .ask-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .ask-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .two { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 14px; }
+    .two .card { min-height: 150px; }
+    .two .art { position: absolute; right: 12px; top: 10px; width: 62px; height: 62px; }
+    .two .art svg { width: 100%; height: 100%; }
+    .two .art.em { font-size: 2.6rem; line-height: 1; transform: rotate(8deg); display: grid; place-items: center; }
+    .two p { margin: 8px 0 12px; font-size: 0.88rem; max-width: 70%; }
+
+    /* ================= Gameplan ================= */
+    .steps { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 8px; }
+    .step { width: 82%; }
+    div.step:nth-of-type(2) { margin-left: 9%; }
+    div.step:nth-of-type(3) { margin-left: 18%; }
+    .step .num { font-size: 1.7rem; font-weight: 900; color: var(--purple); line-height: 1; }
+    .step .ttl { font-weight: 900; font-size: 0.82rem; letter-spacing: 0.05em; text-transform: uppercase; margin-top: 6px; color: var(--ink); }
+    .step p { font-size: 0.82rem; margin-top: 4px; }
+    .step .emo { position: absolute; right: 12px; top: 10px; font-size: 1.5rem; }
+    .step .stk { top: -12px; right: 8px; --r: 6deg; }
+    .dash { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    @media (min-width: 768px) { .dash { display: none; } }   /* steps sit in one row on wide screens */
+    .dash path { stroke: var(--purple); opacity: 0.55; fill: none; stroke-width: 1.6; stroke-dasharray: 4 5; vector-effect: non-scaling-stroke; }
+    .step { position: relative; z-index: 1; }
+
+    /* ================= Hot drops ================= */
+    .hot { display: flex; gap: 12px; overflow-x: auto; padding: 14px 18px 12px; margin: 0 -18px; scroll-snap-type: x proximity; scroll-padding-left: 18px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .hot::-webkit-scrollbar { display: none; }
+    a.card.drop { display: flex; flex-direction: column; }
+    .drop { flex: 0 0 188px; scroll-snap-align: start; padding: 16px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+    .drop h3 { font-size: 1.02rem; overflow-wrap: anywhere; }
+    .drop .meta { font-size: 0.74rem; color: var(--muted); }
+    .chip-g { align-self: flex-start; padding: 3px 9px; border-radius: 6px; font-size: 0.68rem; font-weight: 800; background: var(--green-bg); color: var(--green-ink); }
+    .left { font-size: 0.78rem; font-weight: 800; }
+    .left.hot-red { color: var(--red); }
+    .left.cool { color: var(--ink); }
+    .bar { height: 5px; border-radius: 999px; background: var(--lav); overflow: hidden; }
+    .bar i { display: block; height: 100%; border-radius: 999px; background: var(--btn); }
+    .drop .go { margin-top: 4px; }
+    .drop .stk { top: -12px; left: 8px; --r: -6deg; font-size: 0.62rem; }
+    .skel { animation: pulse 1.2s ease-in-out infinite; min-height: 150px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; flex: 0 0 188px; }
+    @keyframes pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+    /* ================= Explore ================= */
+    .cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+    .cats .card { padding: 14px; }
+    .cats h3 { font-size: 0.98rem; overflow-wrap: anywhere; }
+    .cats .count { display: inline-block; margin: 6px 0 8px; font-size: 0.68rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--lav); color: var(--purple); }
+    .cats .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .cats .tags span { font-size: 0.66rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+
+    /* ================= Share ================= */
+    .share { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 18px; }
+    .share ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 0.86rem; color: var(--muted); }
+    .share .big { margin-top: 12px; }
+
+    /* ================= Final CTA ================= */
+    .final { text-align: center; padding: 44px 0 40px; }
+    .final h2 { font-size: clamp(1.9rem, 8vw, 2.8rem); font-weight: 900; letter-spacing: -0.02em; text-transform: uppercase; }
+    .final .ctas { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+
+    @media (min-width: 768px) {
+      .two { grid-template-columns: 1fr 1fr; }
+      .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+      div.step, div.step:nth-of-type(2), div.step:nth-of-type(3) { width: auto; margin-left: 0; }
+      div.step:nth-of-type(2) { margin-top: 26px; }
+      div.step:nth-of-type(3) { margin-top: 52px; }
+      .cats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .share { grid-template-columns: 1fr 1fr; }
+      .hero { padding: 84px 0 110px; }
+      .hero .st-a { left: 8%; top: 28px; } .hero .st-b { right: 8%; top: 22px; }
+      .hero .st-c { left: 9%; bottom: 60px; } .hero .plane { right: 11%; bottom: 66px; width: 110px; } .hero .star { right: 7%; bottom: 14px; width: 66px; }
+      .hot { margin: 0; padding-left: 2px; padding-right: 2px; }
+    }
+
+    /* ================= Scroll reveal: content is always visible unless JS confirms it can animate it ================= */
+    .rv-ready .rv { opacity: 0; transition: opacity 0.6s ease, transform 0.6s cubic-bezier(.2,.7,.2,1); transition-delay: calc(var(--i, 0) * 90ms); }
+    .rv-ready .rv[data-rv="left"] { transform: translate3d(-28px, 0, 0); }
+    .rv-ready .rv[data-rv="right"] { transform: translate3d(28px, 0, 0); }
+    .rv-ready .rv[data-rv="up"] { transform: translate3d(0, 22px, 0); }
+    .rv-ready .rv.in { opacity: 1; transform: none; }
+    @media (prefers-reduced-motion: reduce) { .rv-ready .rv { opacity: 1; transform: none; transition: none; } .skel { animation: none; } .btn, a.card { transition: none; } }
+
+    /* ================= kept for shared.js (sign-in popup) ================= */
+    .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 640px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+    #authModal.hidden { display: none !important; }
+    #authModal:not(.hidden) { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background-color: rgba(0,0,0,0.75); }
+    #authModal:not(.hidden) > div { width: 100%; max-width: 24rem; background-color: #1e1035; color: #f8fafc; border: 1px solid rgba(192,132,252,0.5); border-radius: 18px; padding: 24px; position: relative; }
+    #authModal input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(192,132,252,0.45); background-color: #090314; color: #f8fafc; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="shared.js"></script>
+</head>
+<body class="min-h-screen">
+  <div id="nav"></div>
+  <main>
+
+    <!-- ===== Hero ===== -->
+    <section class="hero">
+      <span class="stk st-a">No gatekeeping 🔒</span>
+      <span class="stk plain hnd hand st-b">Fresh <span class="bolt">⚡</span><br>drops</span>
+      <span class="pill tag kick"><span class="sparkle">✦</span> CURATED DROPS <span class="sparkle">✦</span></span>
+      <h1>Start doing what<br>you <span class="love hand">actually love.<svg viewBox="0 0 240 12" preserveAspectRatio="none" aria-hidden="true"><path d="M3 8 C 40 1, 80 11, 120 5 S 195 8, 237 3" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg><span class="sp sparkle">✦</span></span></h1>
+      <p class="sub">Find scholarships, competitions, summer programs and volunteering, curated for high schoolers and all in one place.</p>
+      <div class="ctas">
+        <a class="btn primary" href="opportunities.html">Explore Opportunities <span aria-hidden="true">↗</span></a>
+        <a class="btn ghost" href="quiz.html">Take Field Quiz <span aria-hidden="true">✨</span></a>
+      </div>
+      <span class="stk plain hnd st-c">Unlock<br>your<br>future <span class="sparkle">✦</span></span>
+      <svg class="plane" viewBox="0 0 90 70" aria-hidden="true"><path d="M3 64 C 22 60, 30 42, 46 38" fill="none" stroke="#723fda" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round"/><path d="M87 8 L41 30 L53 39 L59 57 L68 43 Z" fill="#ffffff" stroke="#18142f" stroke-width="2.2" stroke-linejoin="round"/><path d="M87 8 L53 39" stroke="#18142f" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <svg class="star" viewBox="0 0 80 80" aria-hidden="true"><polygon points="40,6 49,30 75,31 54,47 62,72 40,57 18,72 26,47 5,31 31,30" fill="#fbdfad" stroke="#18142f" stroke-width="2.4" stroke-linejoin="round"/><circle cx="34" cy="41" r="2.3" fill="#18142f"/><circle cx="46" cy="41" r="2.3" fill="#18142f"/><path d="M34 48 Q40 54 46 48" fill="none" stroke="#18142f" stroke-width="2" stroke-linecap="round"/><circle cx="29" cy="47" r="3" fill="#f9a8b8" opacity=".75"/><circle cx="51" cy="47" r="3" fill="#f9a8b8" opacity=".75"/></svg>
+    </section>
+    <div class="chips" id="heroChips" style="padding-bottom:34px">
+      <span class="pill"><span class="sparkle">✦</span><span id="chipCount">Active Opportunities</span></span>
+      <span class="pill"><span class="sparkle">✦</span>AI Matching</span>
+      <span class="pill"><span class="sparkle">✦</span>Free for students</span>
+    </div>
+
+    <!-- ===== What's your next move ===== -->
+    <section class="blk" style="padding-top:8px">
+      <div class="sec-head rv" data-rv="up" style="justify-content:flex-start">
+        <span class="vibe" aria-hidden="true"><svg viewBox="0 0 80 80"><polygon points="40.0,1.0 47.1,8.8 56.9,4.9 60.0,15.0 70.5,15.7 68.8,26.1 78.0,31.3 72.0,40.0 78.0,48.7 68.8,53.9 70.5,64.3 60.0,65.0 56.9,75.1 47.1,71.2 40.0,79.0 32.9,71.2 23.1,75.1 20.0,65.0 9.5,64.3 11.2,53.9 2.0,48.7 8.0,40.0 2.0,31.3 11.2,26.1 9.5,15.7 20.0,15.0 23.1,4.9 32.9,8.8" fill="#e6dcf8" stroke="#18142f" stroke-width="2" stroke-linejoin="round"/></svg><span>VIBE<br>CHECK</span></span>
+        <h2 class="sec">What's your next move? <span class="sparkle">✦</span></h2>
+      </div>
+      <div class="card rv" data-rv="up" style="--i:1">
+        <div class="ask-top"><h3>Ask our AI Advisor 🔮</h3><span class="pill tag">USES YOUR QUIZ</span></div>
+        <p class="ask-line" id="askLine">Ask about majors, universities, scholarships and careers. I use your Quiz results when they are available.</p>
+        <div class="ask-foot">
+          <div class="ask-chips">
+            <a class="pill" href="advisor.html?ask=Build%20me%20a%20step-by-step%20roadmap%20for%20scholarships%20and%20summer%20programs">Scholarships</a>
+            <a class="pill" href="advisor.html?ask=Which%20summer%20programs%20should%20I%20look%20at%20first%3F">Summer programs</a>
+            <a class="pill" href="advisor.html?ask=Give%20me%20a%20study%20plan%20for%20my%20exams">Exams</a>
+          </div>
+          <a class="btn ghost" href="advisor.html" style="padding:8px 16px;font-size:0.85rem">Chat with AI <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+      <div class="two">
+        <a class="card rv" data-rv="up" style="--i:2" href="opportunities.html">
+          <span class="art"><svg viewBox="0 0 80 80" aria-hidden="true"><polygon points="40.0,2.0 48.3,9.1 59.0,7.1 62.6,17.4 72.9,21.0 70.9,31.7 78.0,40.0 70.9,48.3 72.9,59.0 62.6,62.6 59.0,72.9 48.3,70.9 40.0,78.0 31.7,70.9 21.0,72.9 17.4,62.6 7.1,59.0 9.1,48.3 2.0,40.0 9.1,31.7 7.1,21.0 17.4,17.4 21.0,7.1 31.7,9.1" fill="#f6c453" stroke="#18142f" stroke-width="2" stroke-linejoin="round" transform="rotate(10 40 40)"/><circle cx="40" cy="40" r="16" fill="#fde7a0" stroke="#18142f" stroke-width="1.6"/><text x="40" y="46" text-anchor="middle" font-size="18" font-weight="900" fill="#18142f">☀</text></svg></span>
+          <h3>Summer<br>Programs ☀️</h3>
+          <p>Research, camps and programs for high schoolers.</p>
+          <span class="link" id="summerLink">Browse programs →</span>
+        </a>
+        <a class="card rv" data-rv="up" style="--i:3" href="opportunities.html">
+          <span class="art em" aria-hidden="true">🏆</span>
+          <h3>Competitions<br>&amp; Hacks 🏅</h3>
+          <p>Olympiads, hackathons and global challenges.</p>
+          <span class="link" id="compLink">View competitions →</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ===== Gameplan ===== -->
+    <section class="blk band">
+      <div style="max-width:64rem;margin:0 auto">
+        <h2 class="sec rv" data-rv="up" style="text-align:center">The 3-step gameplan <span style="opacity:.6">•</span> how it works</h2>
+        <div class="steps" style="margin-top:22px">
+          <svg class="dash" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M30 14 C 90 10, 80 40, 55 46 S 20 62, 60 72 S 95 80, 70 92"/></svg>
+          <div class="card step rv" data-rv="left" style="--i:0"><div class="num">01</div><span class="emo">🎯</span><div class="ttl">Vibe check</div><p>Take the Field Quiz to see which fields match you. No grades, just what you care about.</p></div>
+          <div class="card step rv" data-rv="right" style="--i:1"><div class="num">02</div><span class="emo">🤖</span><div class="ttl">AI matching</div><p>Ask the Advisor and filter opportunities by field, with deadlines, funding and how to apply.</p></div>
+          <div class="card step rv" data-rv="left" style="--i:2"><span class="stk">Make your move <span class="bolt">⚡</span></span><div class="num">03</div><span class="emo">🚀</span><div class="ttl">Apply &amp; launch</div><p>Track deadlines in your Planner and turn a plan into a first step.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Hot drops ===== -->
+    <section class="blk">
+      <div class="sec-head rv" data-rv="up">
+        <h2 class="sec">Hot drops 🔥</h2>
+        <span class="pill" id="updated" style="display:none"></span>
+      </div>
+      <div class="hot" id="hot">
+        <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+      </div>
+    </section>
+
+    <!-- ===== Explore ===== -->
+    <section class="blk" style="padding-top:8px">
+      <h2 class="sec rv" data-rv="up" style="text-align:center">Explore what's out there <span class="sparkle">✦</span></h2>
+      <p class="rv" data-rv="up" id="exploreSub" style="text-align:center;margin-top:8px;font-size:0.9rem">Scholarships, competitions, summer programs and volunteering, curated and updated by the Begin team and students.</p>
+      <div class="cats" id="cats"></div>
+      <div class="chips" style="margin-top:20px" id="bottomChips">
+        <span class="pill"><span class="sparkle">✦</span><span id="chipTotal">Opportunities</span></span>
+        <span class="pill"><span class="sparkle">✦</span>100% Free Access</span>
+      </div>
+    </section>
+
+    <!-- ===== Share ===== -->
+    <section class="blk" style="padding-top:8px">
+      <h2 class="sec rv" data-rv="up" style="text-align:center">Share what you found 💬</h2>
+      <p class="rv" data-rv="up" style="text-align:center;margin-top:8px;font-size:0.9rem">Know a great program? Send it and help other students.</p>
+      <div class="share">
+        <div class="card rv" data-rv="left">
+          <span class="stk" style="top:-12px;right:10px;--r:6deg">Your voice 💬</span>
+          <h3>Share an opportunity</h3>
+          <p style="margin-top:8px;font-size:0.88rem">Found a scholarship, competition or program that helped you? Add it so other students can find it too.</p>
+          <a class="btn primary big" href="submit.html" style="padding:10px 20px;font-size:0.88rem">Share now <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="card rv" data-rv="right" style="--i:1">
+          <span class="stk" style="top:-12px;left:10px;--r:-5deg">Drop a tip ✍️</span>
+          <h3>Why share on Begin?</h3>
+          <ul>
+            <li>🤝 Help classmates find what you found</li>
+            <li>✅ Every submission is reviewed before it is published</li>
+            <li>🆓 Free for every student</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Final CTA ===== -->
+    <section class="band blk final">
+      <h2 class="rv" data-rv="up">Ready to begin? <span class="bolt">⚡</span></h2>
+      <div class="ctas rv" data-rv="up" style="--i:1">
+        <a class="btn primary" href="opportunities.html">Explore Opportunities <span aria-hidden="true">↗</span></a>
+        <a class="btn ghost" href="quiz.html">Take Field Quiz</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* ---------- helpers ---------- */
+    const DAY = 864e5;
+    const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+    const parseD = v => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+    const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+    const ago = t => { const m = Math.max(1, Math.round((Date.now() - new Date(t)) / 60000)); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+
+    /* ---------- scroll reveal (alternating left / right, once, transform + opacity only) ---------- */
+    (function () {
+      const els = document.querySelectorAll('.rv');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;   // stay visible
+      try {
+        const io = new IntersectionObserver(es => es.forEach(e => {
+          if (!e.isIntersecting) return;
+          e.target.classList.add('in'); io.unobserve(e.target);
+          setTimeout(() => { e.target.classList.remove('rv'); e.target.removeAttribute('data-rv'); }, 800 + (parseInt(e.target.style.getPropertyValue('--i'), 10) || 0) * 90);
+        }), { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+        document.documentElement.classList.add('rv-ready');
+        els.forEach(el => io.observe(el));
+      } catch (_) { document.documentElement.classList.remove('rv-ready'); }
+    })();
+
+    /* ---------- live data from Supabase (never fake numbers) ---------- */
+    function dropCard(o, first) {
+      const d = parseD(o.deadline), left = d ? Math.round((d - today0()) / DAY) : null;
+      const urgent = left !== null && left <= 7;
+      const pct = left === null ? 0 : Math.max(8, Math.min(100, Math.round((1 - left / 30) * 100)));
+      return `<a class="card drop" href="opportunities.html">
+        ${first ? '<span class="stk">Hot drop 🔥</span>' : ''}
+        <h3>${esc(clip(o.title, 48))}</h3>
+        <span class="meta">${esc(clip(o.category || o.organizer || '', 34))}</span>
+        ${o.funding_type ? `<span class="chip-g">${esc(clip(o.funding_type, 22))}</span>` : ''}
+        ${left !== null ? `<span class="left ${urgent ? 'hot-red' : 'cool'}">${left === 0 ? 'Due today' : left + ' day' + (left > 1 ? 's' : '') + ' left'} ⏳</span><div class="bar"><i style="width:${pct}%"></i></div>` : ''}
+        <span class="link go">Apply Now →</span></a>`;
+    }
+
+    async function loadData() {
+      let rows = null;
+      try {
+        const r = await SB.from('opportunities').select('id,title,category,organizer,funding_type,deadline,created_at').eq('is_active', true).order('created_at', { ascending: false }).limit(300);
+        rows = r.error ? null : (r.data || []);
+      } catch (_) {}
+      const hot = $('hot');
+      if (!rows || !rows.length) {
+        hot.innerHTML = `<a class="card" href="opportunities.html" style="flex:1 1 100%"><h3>New opportunities are added regularly</h3><p style="margin-top:6px;font-size:.88rem">Browse everything on Begin.</p><span class="link" style="display:inline-block;margin-top:8px">Browse all →</span></a>`;
+        buildCats([]);
+        return;
+      }
+      const total = rows.length, base = today0();
+      $('chipCount').textContent = total + ' Active Opportunities';
+      $('chipTotal').textContent = total + ' Opportunities';
+      $('exploreSub').textContent = `Browse ${total} opportunities across fields, curated and updated by the Begin team and students.`;
+      const upcoming = rows.filter(o => { const d = parseD(o.deadline); return d && d >= base; }).sort((a, b) => parseD(a.deadline) - parseD(b.deadline)).slice(0, 6);
+      const show = upcoming.length ? upcoming : rows.slice(0, 6);
+      hot.innerHTML = show.map((o, i) => dropCard(o, i === 0)).join('');
+      const latest = rows.reduce((m, o) => (o.created_at && o.created_at > m ? o.created_at : m), '');
+      if (latest) { const u = $('updated'); u.textContent = 'UPDATED ' + ago(latest).toUpperCase(); u.style.display = ''; }
+      const summer = rows.filter(o => /summer/i.test((o.category || '') + ' ' + (o.title || ''))).length;
+      const comps = rows.filter(o => /competition|hackathon|olympiad|contest/i.test((o.category || '') + ' ' + (o.title || ''))).length;
+      if (summer) $('summerLink').textContent = `Browse ${summer} program${summer > 1 ? 's' : ''} →`;
+      if (comps) $('compLink').textContent = `View ${comps} competition${comps > 1 ? 's' : ''} →`;
+      buildCats(rows);
+    }
+
+    function buildCats(rows) {
+      const box = $('cats');
+      const map = {};
+      rows.forEach(o => { const c = String(o.category || '').trim(); if (!c) return; (map[c] ||= { n: 0, f: new Set() }).n++; if (o.funding_type) map[c].f.add(String(o.funding_type).trim()); });
+      let list = Object.entries(map).sort((a, b) => b[1].n - a[1].n).slice(0, 4);
+      if (!list.length) list = [['Scholarships'], ['Competitions'], ['Summer Programs'], ['Volunteering']].map(x => [x[0], null]);
+      box.innerHTML = list.map(([name, v], i) => `<a class="card rv" data-rv="up" style="--i:${i}" href="opportunities.html">
+        <h3>${esc(clip(name, 30))}</h3>
+        ${v ? `<span class="count">${v.n} Active</span><div class="tags">${[...v.f].slice(0, 3).map(t => `<span>${esc(clip(t, 16))}</span>`).join('')}</div>` : '<span class="count">Browse</span>'}</a>`).join('');
+    }
+
+    async function personalize() {
+      try {
+        const { data: { session } } = await SB.auth.getSession();
+        if (!session) return;
+        const meta = session.user.user_metadata || {};
+        const name = String(meta.full_name || meta.name || '').trim().split(/\s+/)[0];
+        let field = null;
+        let r = meta.latest_quiz_result; if (!r) { try { r = JSON.parse(localStorage.getItem('begin_latest_quiz_result_v1') || 'null'); } catch (_) {} }
+        const f0 = r && Array.isArray(r.top_fields) && r.top_fields[0];
+        if (f0) field = f0.field;
+        else { const q = await SB.from('quiz_results').select('top_field').eq('user_id', session.user.id).order('created_at', { ascending: false }).limit(1); field = q.data && q.data[0] && q.data[0].top_field; }
+        $('askLine').textContent = field
+          ? `Hey ${name || 'there'}! Your top field is ${field}. Ask me for programs and next steps that match it.`
+          : `Hey ${name || 'there'}! Take the Field Quiz so I can match programs to you.`;
+      } catch (_) {}
+    }
+
+    /* ---------- header: keep the logo, add the tagline, center the active tab ---------- */
+    (function addBrandSubtitle() {
+      const inject = () => {
+        const brandLink = document.querySelector('header a[href="index.html"]');
+        if (!brandLink || brandLink.dataset.subAdded) return;
+        brandLink.dataset.subAdded = '1';
+        brandLink.className = 'flex flex-col leading-none group';
+        brandLink.innerHTML = `
+          <span class="text-2xl font-black text-purple-600 dark:text-purple-400">Begin</span>
+          <span class="text-[11px] font-light tracking-wide text-purple-700/80 dark:text-purple-300/80 mt-0.5">your first step</span>`;
+      };
+      const origInit = window.initShared;
+      if (typeof origInit === 'function') {
+        window.initShared = async function (...args) { const res = await origInit.apply(this, args); inject(); return res; };
+      }
+      document.addEventListener('DOMContentLoaded', inject);
+      setTimeout(inject, 100);
+    })();
+    (function () {
+      let tries = 0;
+      const t = setInterval(() => {
+        const nav = document.querySelector('header nav'), a = nav && nav.querySelector('a.bg-purple-600');
+        if (a) { nav.scrollLeft = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2; clearInterval(t); }
+        else if (++tries > 25) clearInterval(t);
+      }, 150);
+    })();
+
+    (async () => {
+      try { await initShared(); } catch (e) { console.warn(e); }
+      loadData();
+      personalize();
+    })();
+  </script>
+</body>
+</html>
